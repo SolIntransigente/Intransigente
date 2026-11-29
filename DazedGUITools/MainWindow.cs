@@ -123,8 +123,8 @@ namespace DazedGUITools
             Height = base.Size.Y;
             Artist.SetResolution(Width, Height);
 
-            UpdateFrequency = CurrentMonitor.CurrentVideoMode.RefreshRate;
-            VSync = VSyncMode.Adaptive;
+            UpdateFrequency = CurrentMonitor.CurrentVideoMode.RefreshRate + 5;
+            VSync = VSyncMode.Off;
         }
 
         protected override void OnRenderFrame(FrameEventArgs e)
@@ -239,8 +239,10 @@ namespace DazedGUITools
         }
 
         public bool ForceClosing { get; set; }
+        public static readonly LoggingDomain LoggingDomain = new("Editor", "SIN");
 
         public readonly static DebugProc DebugProcCallback = Window_DebugProc;
+        private readonly static LoggingDomain OpenGLLogDom = new("CatchedGL", "GL");
         private static void Window_DebugProc(DebugSource source, DebugType type, int id, DebugSeverity severity, int length, IntPtr messagePtr, IntPtr userParam)
         {
             string message = Marshal.PtrToStringAnsi(messagePtr, length);
@@ -268,21 +270,21 @@ namespace DazedGUITools
                 switch (severity)
                 {
                     case DebugSeverity.DontCare:
-                        Scriptorium.Message($"[DontCare] [{source}] {message}");
+                        Scriptorium.Message($"[DontCare] [{source}] {message}", OpenGLLogDom);
                         break;
                     case DebugSeverity.DebugSeverityNotification:
                         break;
                     case DebugSeverity.DebugSeverityHigh:
-                        Scriptorium.Error($"Error: [{source}] {message}");
+                        Scriptorium.Error($"Error: [{source}] {message}", OpenGLLogDom);
                         break;
                     case DebugSeverity.DebugSeverityMedium:
-                        Scriptorium.Warn($"Warning: [{source}] {message}");
+                        Scriptorium.Warn($"Warning: [{source}] {message}", OpenGLLogDom);
                         break;
                     case DebugSeverity.DebugSeverityLow:
-                        Scriptorium.Warn($"Info: [{source}] {message}");
+                        Scriptorium.Warn($"Info: [{source}] {message}", OpenGLLogDom);
                         break;
                     default:
-                        Scriptorium.Message($"[default] [{source}] {message}");
+                        Scriptorium.Message($"[default] [{source}] {message}", OpenGLLogDom);
                         break;
                 }
             }

@@ -63,7 +63,7 @@ internal class LevelEditorPropertiesWindow() : WindowBaseClass("Object Propertie
     private void DrawAsGeometry()
     {
         IGeometryRepresentation sGeom = (IGeometryRepresentation) LevelEditorContext.CurrentObject!;
-        m_tempPath = Path.GetRelativePath(MainWindow.ProjectFolder, sGeom.MaterialPath);
+        m_tempPath = sGeom.MaterialPath;
         var currentVert = LevelEditorContext.GetCurrentVertex();
         var vertPos = currentVert!.Position;
         if (InputVector3("Vert Pos", ref vertPos))
@@ -73,7 +73,7 @@ internal class LevelEditorPropertiesWindow() : WindowBaseClass("Object Propertie
             if (!m_materialSetState.Item1.Value)
                 ImGui.TextColored(Vector4Colors.Red, m_materialSetState.Item2);
         if (ImGuiFile.InputFile("Material file", ref m_tempPath))
-            if (!sGeom.TrySetMaterial(m_tempPath, out string message))
+            if (!sGeom.TrySetMaterial(GeometryRepresentation.GetRelative(m_tempPath), out string message))
                 m_materialSetState = (true, message);
         Representations.VertexData sVertex = sGeom.VertexAt(LevelEditorContext.SelectedVertexIndex);
         ImGui.Separator();

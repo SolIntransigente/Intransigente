@@ -6,7 +6,6 @@ namespace Dazed.Vitals.Rendering
 {
     public enum LightCategory
     {
-        Other,
         Directional,
         Point,
         SpotLight

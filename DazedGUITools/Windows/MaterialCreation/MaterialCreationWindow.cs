@@ -63,7 +63,7 @@ public class MaterialCreationWindow() : WindowBaseClass("Material Creation", tru
         }
         catch(Exception ex)
         {
-            Scriptorium.LogException(ex);
+            Scriptorium.LogException(ex, MainWindow.LoggingDomain);
             m_result = false;
             m_resultMessage = ex.Message;
         }

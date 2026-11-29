@@ -43,7 +43,7 @@ internal class FramesDataHandler : IDisposable
     {
         if (m_disposed)
         {
-            Scriptorium.Error("A frame handler is being called whilst it has already been disposed");
+            Scriptorium.Error("A frame handler is being called whilst it has already been disposed", VideoPlayer.logDom);
             return;
         }
         if(m_frameOrder.TryGetValue(usedFrameIndex, out int realIndex))
@@ -68,14 +68,14 @@ internal class FramesDataHandler : IDisposable
             m_lastSetFrame = usedFrameIndex;
         }
         else if(DebugState.DebugLow)
-            Scriptorium.Warn("Frame is not prepared, yet trying to be set for view");
+            Scriptorium.Warn("Frame is not prepared, yet trying to be set for view", VideoPlayer.logDom);
     }
 
     public void AddFrame(in byte[] data)
     {
         if (m_disposed)
         {
-            Scriptorium.Error("A disposed frame handler is receiving new frames");
+            Scriptorium.Error("A disposed frame handler is receiving new frames", VideoPlayer.logDom);
             return;
         }
         for(int i = 0; i < m_frames.Length; i++)
@@ -89,7 +89,7 @@ internal class FramesDataHandler : IDisposable
             return;
         }
         //Check the oldest frame and replace it.
-        Scriptorium.Warn("All frames occupied");
+        Scriptorium.Warn("All frames occupied", VideoPlayer.logDom);
         uint minAge = uint.MaxValue;
         int oldestFrame = -1;
         for(int i = 0; i < m_frames.Length; i++)

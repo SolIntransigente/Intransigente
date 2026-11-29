@@ -83,7 +83,7 @@ public class MaterialInfoDrawing : FileInfoDrawingGeneric<SerializedMaterialData
         }
         catch (Exception ex)
         {
-            Scriptorium.LogException(ex);
+            Scriptorium.LogException(ex, MainWindow.LoggingDomain);
         }
     }
 
@@ -121,7 +121,7 @@ public class MaterialInfoDrawing : FileInfoDrawingGeneric<SerializedMaterialData
         }
         catch (InvalidCastException ex)
         {
-            Scriptorium.LogException(ex);
+            Scriptorium.LogException(ex, MainWindow.LoggingDomain);
             wasChanged = false;
         }
     }
@@ -137,7 +137,7 @@ public class MaterialInfoDrawing : FileInfoDrawingGeneric<SerializedMaterialData
         }
         catch (InvalidCastException ex)
         {
-            Scriptorium.LogException(ex);
+            Scriptorium.LogException(ex, MainWindow.LoggingDomain);
             wasChanged = false;
         }
     }
@@ -153,7 +153,7 @@ public class MaterialInfoDrawing : FileInfoDrawingGeneric<SerializedMaterialData
         }
         catch (InvalidCastException ex)
         {
-            Scriptorium.LogException(ex);
+            Scriptorium.LogException(ex, MainWindow.LoggingDomain);
             wasChanged = false;
         }
     }
@@ -169,7 +169,7 @@ public class MaterialInfoDrawing : FileInfoDrawingGeneric<SerializedMaterialData
         }
         catch (InvalidCastException ex)
         {
-            Scriptorium.LogException(ex);
+            Scriptorium.LogException(ex, MainWindow.LoggingDomain);
             wasChanged = false;
         }
     }
@@ -189,7 +189,7 @@ public class MaterialInfoDrawing : FileInfoDrawingGeneric<SerializedMaterialData
         }
         catch (InvalidCastException ex)
         {
-            Scriptorium.LogException(ex);
+            Scriptorium.LogException(ex, MainWindow.LoggingDomain);
             wasChanged = false;
         }
     }
@@ -218,7 +218,7 @@ public class MaterialInfoDrawing : FileInfoDrawingGeneric<SerializedMaterialData
         }
         catch(InvalidCastException ex)
         {
-            Scriptorium.LogException(ex);
+            Scriptorium.LogException(ex, MainWindow.LoggingDomain);
             wasChanged = false;
         }
     }

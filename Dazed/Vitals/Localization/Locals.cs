@@ -4,6 +4,8 @@ namespace Dazed.Vitals.Localization;
 
 public static class Locals
 {
+	private static readonly LoggingDomain logDom = new("Locals", "SIN");
+
 	public static SerializedLanguageInfo CurrentLanguage { get; private set; }
 	private static readonly ReadOnlyDictionary<string, int> StringsTable;
 	private static string[] _stringValues;
@@ -11,10 +13,9 @@ public static class Locals
 	private static readonly Dictionary<string, string> LanguageInfoPaths;
 	public static readonly SerializedLanguageInfo[] AvailableLanguages;
 
-	public const string MainStringTablePath = CommonPaths.LocalizationFolderName + "/s.mainTable";
-	public const string LocalInfoExtension = ".info";
-	public const string StringTableFileExtension = ".st";
-	// private static readonly string ImageTableFileExtension = ".it";
+	// public const string MainStringTablePath = CommonPaths.LocalizationFolderName + "/s.mainTable";
+	// public const string LocalInfoExtension = ".info";
+	// public const string StringTableFileExtension = ".st";
 
 	public static event Action? OnLanguageChange;
 	
@@ -32,7 +33,7 @@ public static class Locals
 
 	private static void AssignMainStringTable(out ReadOnlyDictionary<string, int> stringTable)
 	{
-		var path = PathUtils.BaseDirectoryCombine(MainStringTablePath);
+		var path = PathUtils.BaseDirectoryCombine(CommonPaths.MainStringTablePath);
 		var mainTable = Cereal.LoadData<SerializedMainStringTable>(path);
 
 		var dictionary = new Dictionary<string, int>();
@@ -58,7 +59,7 @@ public static class Locals
 		DirectoryInfo directoryInfo = new(PathUtils.BaseDirectoryCombine(CommonPaths.LocalizationFolderName));
 		if (!directoryInfo.Exists)
 			throw new DirectoryNotFoundException($"Directory {directoryInfo.FullName} does not exist");
-		filesPaths.AddRange(from file in directoryInfo.GetFiles() where file.Name.EndsWith(LocalInfoExtension) select file.FullName);
+		filesPaths.AddRange(from file in directoryInfo.GetFiles() where file.Name.EndsWith(CommonPaths.LocalInfoExtension) select file.FullName);
 
 		var info = new SerializedLanguageInfo[filesPaths.Count];
 		for (var i = 0; i < filesPaths.Count; i++)
@@ -87,7 +88,7 @@ public static class Locals
 		}
 		catch (Exception e)
 		{
-			Scriptorium.LogException(e);
+			Scriptorium.LogException(e, logDom);
 			return new LocalizedString("DEBUG_INVALID", -1);
 		}
 		#else
@@ -106,7 +107,7 @@ public static class Locals
 		catch
 		{
 			var message = $"Localized string not found for index: {tableIndex}";
-			Scriptorium.Error(message);
+			Scriptorium.Error(message, logDom);
 			if(!DebugState.DebugLow)
 				throw new IndexOutOfRangeException(message);
 			return $"NOTFOUND_{tableIndex}";

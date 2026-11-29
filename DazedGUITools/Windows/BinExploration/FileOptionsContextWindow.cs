@@ -30,7 +30,7 @@ namespace DazedGUITools.Windows.BinExploration
             }
             catch(Exception ex)
             {
-                Scriptorium.LogException(ex);
+                Scriptorium.LogException(ex, MainWindow.LoggingDomain);
             }
         }
 

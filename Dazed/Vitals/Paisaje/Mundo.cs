@@ -46,7 +46,12 @@ public static class Mundo
         }
         return elements;
     }
-    internal static void DrawPaisaje(in RenderingData data) => CurrentPaisaje?.Render(data);
+    internal static void DrawPaisaje(in RenderingData data)
+    {
+        //TODO: Add a method for finding the sections the player is and those that are visible in the data frustum
+        CullingData cullingData = new([0]);
+        CurrentPaisaje?.Render(data, cullingData);
+    }
 
     internal static Type GetElementType(string identifier) => Elements[identifier];
 

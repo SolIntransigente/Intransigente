@@ -125,8 +125,8 @@ public class LocalizationManagementWindow : WindowBaseClass
 	{
 		ImGui.InputText("Local identification", ref _localIdentifier, 128);
 		ImGui.InputText("Local formal name", ref _localFormalName, 128);
-		var filePath = Path.Combine(LocalizationData.LocalizationFolderPath, $"{_localIdentifier}{Locals.LocalInfoExtension}");
-		var stringTablePath = Path.Combine(LocalizationData.LocalizationFolderPath, $"{_localIdentifier}{Locals.StringTableFileExtension}");
+		var filePath = Path.Combine(LocalizationData.LocalizationFolderPath, $"{_localIdentifier}{CommonPaths.LocalInfoExtension}");
+		var stringTablePath = Path.Combine(LocalizationData.LocalizationFolderPath, $"{_localIdentifier}{CommonPaths.StringTableFileExtension}");
 
 		var canCreate = PathUtils.IsValidPath(filePath) && PathUtils.IsValidPath(stringTablePath) && !string.IsNullOrWhiteSpace(_localFormalName) && !string.IsNullOrWhiteSpace(_localIdentifier);
 		if(!canCreate)

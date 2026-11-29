@@ -54,7 +54,7 @@ namespace Dazed.Vitals.Rendering
             {
                 //TODO: Instead load an error model
                 //! LoadModelData("the path to error model", <missing material>, <just use vertex data>);
-                Scriptorium.LogException(ex);
+                Scriptorium.LogException(ex, DazedInstance.LoggingDomain);
                 return;
             }
             // List<MeshPart> allParts = new();

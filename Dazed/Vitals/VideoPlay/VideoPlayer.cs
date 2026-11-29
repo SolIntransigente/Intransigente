@@ -8,6 +8,8 @@ namespace Dazed.Vitals.VideoPlay
 {
     internal class VideoPlayer : Renderable
     {
+        internal static readonly LoggingDomain logDom = new("Video Player", "SIN");
+
         private bool m_disposed;
         private readonly string m_path;
         private VideoCapture m_capture = null!;

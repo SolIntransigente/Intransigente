@@ -28,7 +28,7 @@ namespace DazedGUITools.Windows
             _uniqueTitle = GetUniqueName(title, out bool successful);
             if (!successful)
             {
-                Scriptorium.Warn($"There can only be one window of type [{GetType()}] at a time.");
+                Scriptorium.Warn($"There can only be one window of type [{GetType()}] at a time.", MainWindow.LoggingDomain);
                 return;
             }
             MainWindow.AddWindow(this);

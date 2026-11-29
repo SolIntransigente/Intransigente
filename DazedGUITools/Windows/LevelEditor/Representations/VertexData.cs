@@ -94,6 +94,11 @@ namespace DazedGUITools.Windows.LevelEditor.Representations
             IsAbsoluteVertex = false;
             Flag = flag;
         }
+
+        /// <summary>
+        /// Return a float array of length 2, with 0 being the X value and 1 the Y value
+        /// </summary>
+        /// <returns></returns>
         public float[] GetTextureCoordinates()
         {
             float[] texCoordinates = new float[2];

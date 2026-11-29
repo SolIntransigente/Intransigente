@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Text;
+using Dazed.Vitals.Operations;
 
 namespace Dazed.Vitals.FileHandling
 {
@@ -9,6 +10,8 @@ namespace Dazed.Vitals.FileHandling
     /// </summary>
     public static class Secretary
     {
+        private static readonly LoggingDomain logDom = new("Secretary", "SIN");
+
         /// <summary>
         /// </summary>
         /// <param name="folder">The path of the directory / folder</param>
@@ -21,7 +24,7 @@ namespace Dazed.Vitals.FileHandling
         {
             if (string.IsNullOrEmpty(folder) || string.IsNullOrEmpty(file))
             {
-                Scriptorium.Warn($"Either folder <{folder}> or file <{file}> path is empty / null");
+                Scriptorium.Warn($"Either folder <{folder}> or file <{file}> path is empty / null", logDom);
                 return null;
             }
             try
@@ -35,86 +38,101 @@ namespace Dazed.Vitals.FileHandling
             }
             catch(Exception ex)
             {
-                Scriptorium.LogException(ex);
+                Scriptorium.LogException(ex, logDom);
             }
             return null;
         }
-        public static void SaveContent(string folder, string file, string data, out bool successful, bool forceFolderCreation = true, bool forceFileCreation = true)
+        public static OpsResultSimple SaveContent(string folder, string file, string data, bool forceFolderCreation = true, bool forceFileCreation = true)
         {
-            successful = false;
             if (string.IsNullOrEmpty(folder) || string.IsNullOrEmpty(file))
             {
-                Scriptorium.Warn($"Either folder <{folder}> or file <{file}> path is empty / null");
-                return;
+                string message = $"Either folder <{folder}> or file <{file}> path is empty / null";
+                Scriptorium.Error(message, logDom);
+                return OpsResultSimple.FailedResult(message);
             }
             try
             {
-                if (!CanUseFolder(folder, forceFolderCreation))
-                    return;
+                OpsResultSimple folderOps = CanUseFolder(folder, forceFolderCreation);
+                if (!folderOps)
+                    return folderOps;
                 var filePath = Path.Combine(folder, file);
-                if (!CanUseFile(forceFileCreation, filePath))
-                    return;
+                OpsResultSimple fileOps = CanUseFile(forceFileCreation, filePath);
+                if (!fileOps)
+                    return fileOps;
                 File.WriteAllText(filePath, data);
-                successful = true;
+                return OpsResultSimple.SuccessfulResult();
             }
             catch(Exception ex)
             {
-                Scriptorium.LogException(ex);
+                Scriptorium.LogException(ex, logDom);
+                return OpsResultSimple.FailedResult(ex.Message);
             }
         }
-        public static void SaveContent(string path, string data, out bool successful, bool forceFolderCreation = true, bool forceFileCreation = true)
+        public static OpsResultSimple SaveContent(string path, string data, bool forceFolderCreation = true, bool forceFileCreation = true)
         {
-            successful = false;
             if (string.IsNullOrEmpty(path))
             {
-                Scriptorium.Warn($"<{path}> path is empty / null");
-                return;
+                string message = $"<{path}> path is empty / null";
+                Scriptorium.Error(message, logDom);
+                return OpsResultSimple.FailedResult(message);
             }
             try
             {
-                if (!CanUseFolder(path, forceFolderCreation))
-                    return;
-                if (!CanUseFile(forceFileCreation, path))
-                    return;
+                OpsResultSimple folderOps = CanUseFolder(path, forceFolderCreation);
+                if (!folderOps)
+                    return folderOps;
+                OpsResultSimple fileOps = CanUseFile(forceFileCreation, path);
+                if (!fileOps)
+                    return fileOps;
                 File.WriteAllText(path, data);
-                successful = true;
+                return OpsResultSimple.SuccessfulResult();
             }
             catch(Exception ex)
             {
-                Scriptorium.LogException(ex);
+                Scriptorium.LogException(ex, logDom);
+                return OpsResultSimple.FailedResult(ex.Message);
             }
         }
-        public static bool SaveContent(string path, string data, bool forceFolderCreation = true, bool forceFileCreation = true)
-        {
-            SaveContent(path, data, out bool wasSuccessful, forceFolderCreation, forceFileCreation);
-            return wasSuccessful;
-        }
-        public static bool SaveContent(string folder, string file, string data, bool forceFolderCreation = true, bool forceFileCreation = true)
-        {
-            SaveContent(folder, file, data, out bool wasSuccessful, forceFolderCreation, forceFileCreation);
-            return wasSuccessful;
-        }
 
-        internal static bool CreateNewFile(string path, bool crucialOperation = false)
+        public static OpsResultSimple CreateNewFile(string path, bool crucialOperation = false)
         {
+            if (File.Exists(path))
+                return OpsResultSimple.SuccessfulResult();
             try
             {
                 ArgumentException.ThrowIfNullOrWhiteSpace(path, nameof(path));
+                var ops = TryCreateFolder(path);
+                if (!ops)
+                    return ops;
                 using var f = File.Create(path);
                 f.Dispose();
-                return true;
+                return OpsResultSimple.SuccessfulResult();
             }
             catch (Exception ex)
             {
                 if (crucialOperation)
                     throw ex;
-                Scriptorium.Error("[SECRETARY] File creation operation failed with following exception: ");
-                Scriptorium.LogException(ex);
+                // Scriptorium.Error("[SECRETARY] File creation operation failed with following exception: ");
+                Scriptorium.LogException(ex, logDom);
+                return OpsResultSimple.FailedResult("Failed with exception: " + ex.Message);
             }
-            return false;
         }
 
-        private static bool CanUseFile(bool forceFileCreation, string filePath)
+        private static OpsResultSimple TryCreateFolder(string path)
+        {
+            try
+            {
+                string directory = Path.GetDirectoryName(path)!;
+                Directory.CreateDirectory(directory);
+            }
+            catch (Exception ex)
+            {
+                return OpsResultSimple.FailedResult(ex.Message);
+            }
+            return OpsResultSimple.SuccessfulResult();
+        }
+
+        private static OpsResultSimple CanUseFile(bool forceFileCreation, string filePath)
         {
             if (!File.Exists(filePath))
                 if (forceFileCreation)
@@ -124,27 +142,29 @@ namespace Dazed.Vitals.FileHandling
                 }
                 else
                 {
-                    if (DebugState.DebugLow) Scriptorium.Warn($"File <{filePath}> can not be used / created, as it doesn't exist and won't be created by command");
-                    return false;
+                    string message = $"File <{filePath}> can not be used / created, as it doesn't exist and won't be created by command";
+                    Scriptorium.Error(message, logDom);
+                    return OpsResultSimple.FailedResult(message);
                 }
-            return true;
+            return OpsResultSimple.SuccessfulResult();
         }
 
-        private static bool CanUseFolder(string folder, bool forceFolderCreation)
+        private static OpsResultSimple CanUseFolder(string folder, bool forceFolderCreation)
         {
             //Checking if folder path is actually a file path
             if (folder.Contains('.'))
-                folder = Path.GetPathRoot(folder);
+                folder = Path.GetPathRoot(folder)!;
             if (!Directory.Exists(folder))
                 if (forceFolderCreation)
                     Directory.CreateDirectory(folder);
                 else
                 {
-                    if (DebugState.DebugLow) Scriptorium.Warn($"Content could not be saved or loaded, as the folder <{folder}> doesn't exists and is not forced to be created");
-                    return false;
+                    string message = $"Content could not be saved or loaded, as the folder <{folder}> doesn't exists and is not forced to be created";
+                    Scriptorium.Error(message, logDom);
+                    return OpsResultSimple.FailedResult(message);
                 }
 
-            return true;
+            return OpsResultSimple.SuccessfulResult();
         }
     }
 }

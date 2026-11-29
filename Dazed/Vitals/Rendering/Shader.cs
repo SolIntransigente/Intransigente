@@ -68,7 +68,7 @@ namespace Dazed.Vitals.Rendering
         {
             if (!FilesExists(vertexPath, fragmentPath))
             {
-                Scriptorium.Error($"One of the following paths do not exist: <{vertexPath}> || <{fragmentPath}>");
+                Scriptorium.Error($"One of the following paths do not exist: <{vertexPath}> || <{fragmentPath}>", DazedInstance.LoggingDomain);
                 throw new Exception();
             }
             Shader s = new(vertexPath, fragmentPath);
@@ -117,7 +117,7 @@ namespace Dazed.Vitals.Rendering
 
             if (string.IsNullOrEmpty(vertexShaderSource) || string.IsNullOrEmpty(vertexShaderSource)) 
             { 
-                Scriptorium.LogException(new Exception($"Either fragment shader at path <{_pathFrag}> or vertex shader at path <{_pathVert}> found an error while trying to be loaded."));
+                Scriptorium.LogException(new Exception($"Either fragment shader at path <{_pathFrag}> or vertex shader at path <{_pathVert}> found an error while trying to be loaded."), DazedInstance.LoggingDomain);
                 return;            
             }
 
@@ -172,9 +172,9 @@ namespace Dazed.Vitals.Rendering
             if (File.Exists(vertPath) && File.Exists(fragPath)) return true;
             if (!DebugState.DebugLow)
                 return false;
-            Scriptorium.Warn("Path for vertex / fragment shader does not exists");
-            Scriptorium.Warn($"Vertex path: {vertPath}");
-            Scriptorium.Warn($"Fragment path: {fragPath}");
+            Scriptorium.Warn("Path for vertex / fragment shader does not exists", DazedInstance.LoggingDomain);
+            Scriptorium.Warn($"Vertex path: {vertPath}", DazedInstance.LoggingDomain);
+            Scriptorium.Warn($"Fragment path: {fragPath}", DazedInstance.LoggingDomain);
             return false;
 
         }
@@ -265,7 +265,7 @@ namespace Dazed.Vitals.Rendering
         {
             if (value == null)
             {
-                if (DebugState.DebugFull) Scriptorium.Warn($"Null value returned for shader's uniform {name}");
+                if (DebugState.DebugFull) Scriptorium.Warn($"Null value returned for shader's uniform {name}", DazedInstance.LoggingDomain);
                 return;
             }
             Type type = value.GetType();
@@ -298,7 +298,7 @@ namespace Dazed.Vitals.Rendering
             }
             catch (Exception ex)
             {
-                Scriptorium.LogException(ex);
+                Scriptorium.LogException(ex, DazedInstance.LoggingDomain);
                 properties = null;
                 return ex.Message;
             }
@@ -359,7 +359,7 @@ namespace Dazed.Vitals.Rendering
         ~Shader()
         {
             if (!_isDisposed)
-                Scriptorium.Warn("GPU Resource leak! Did you forget to call Dispose()?");
+                Scriptorium.Warn("GPU Resource leak! Did you forget to call Dispose()?", DazedInstance.LoggingDomain);
         }
     }
 }

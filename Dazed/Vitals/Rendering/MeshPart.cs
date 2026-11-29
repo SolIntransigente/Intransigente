@@ -192,7 +192,7 @@ namespace Dazed.Vitals.Rendering
             if (m_partMaterial == null)
             {
                 if(DebugState.DebugLow)
-                    Scriptorium.Warn("A mesh can not be drawn because it has no shader");
+                    Scriptorium.Warn("A mesh can not be drawn because it has no shader", DazedInstance.LoggingDomain);
                 return;
             }
             // SetRenderingValues(in data, WorldMatrix);

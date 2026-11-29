@@ -20,38 +20,7 @@ internal class EntityRepresentation : IDynamicRepresentation
         if (!ofType.IsSubclassOf(typeof(Entity)))
             throw new ArgumentException("Type specified is not of an entity", nameof(ofType));
         OfType = ofType;
-        Properties = GetAllTypeProperties();
-    }
-
-    public DynamicObjectProperty[] GetAllTypeProperties()
-    {
-        List<DynamicObjectProperty> props = new();
-        var fields = OfType.GetFields(BindingFlags.Public | BindingFlags.Instance | BindingFlags.NonPublic);
-        foreach(var field in fields)
-        {
-            var att = field.GetCustomAttribute<PaisajeExposeAttribute>();
-            if (att == null)
-                continue;
-            if (!GetAppropriateProperty(field, out var obj))
-                continue;
-            props.Add(obj);
-        }
-        return [.. props];
-    }
-
-    private static bool GetAppropriateProperty(FieldInfo field, out DynamicObjectProperty obj)
-    {
-        try
-        {
-            obj = new(field.Name, CommonUtilities.GetDefaultOfStruct(field.FieldType), field.FieldType);
-            return true;
-        }
-        catch (Exception ex)
-        {
-            obj = null!;
-            Scriptorium.LogException(ex);
-            return false;
-        }
+        Properties = IDynamicRepresentation.GetAllTypeProperties(OfType);
     }
 
     public void Destroy()
@@ -60,5 +29,12 @@ internal class EntityRepresentation : IDynamicRepresentation
 
     public void Draw()
     {
+    }
+
+    public SerializedElementData SerializeObject(ushort sectionID)
+    {
+        LevelEditorContext.ConvertDynamicProperties(Properties, out string[] fieldsAndParameters, out object[] values);
+        SerializedDynamic data = new(OfType.Name, fieldsAndParameters, values);
+        return new(data, null);
     }
 }

@@ -8,9 +8,10 @@ namespace Dazed.Vitals.Rendering
         private readonly Shader m_shader;
         private readonly Dictionary<string, int> m_keyToIndex = [];
         private readonly List<MaterialParameter> m_params = [];
+        private readonly List<short> m_changedParams = [];
 
         private Texture2D? m_mainTexture;
-        private string m_identifier;
+        private readonly string m_identifier;
 
         internal event Action<int>? OnParameterChange;
 
@@ -36,13 +37,11 @@ namespace Dazed.Vitals.Rendering
             InstancedMaterials.Remove(matInstance);   
         }
 
-        public static Material GetMaterialInstance(Shader matShader, bool litMaterial = false, bool forceNewInstance = false)
+        public static Material GetMaterialInstance(Shader matShader, bool litMaterial = false)
         {
-            if (!forceNewInstance)
-                if (Indexes.TryGetValue(matShader.ShaderIdentifier, out var index))
-                    return InstancedMaterials[index];
-            Material? m = null;
-            m = new Material(matShader, isLit: litMaterial);
+            if (Indexes.TryGetValue(matShader.ShaderIdentifier, out var index))
+                return InstancedMaterials[index];
+            Material? m = new(matShader, isLit: litMaterial);
             Indexes.Add(matShader.ShaderIdentifier, InstancedMaterials.Count);
             InstancedMaterials.Add(m);
             return m;
@@ -54,8 +53,7 @@ namespace Dazed.Vitals.Rendering
             if (!forceNewInstance)
                 if (Indexes.TryGetValue(data.ShaderIdentification, out var index))
                     return InstancedMaterials[index];
-            Material? m = null;
-            m = new Material(Shader.GetNewShaderInstance(data.VertexShaderRelativePath, data.FragmentShaderRelativePath), data.MaterialName, data.IsLit);
+            Material? m = new(Shader.GetNewShaderInstance(data.VertexShaderRelativePath, data.FragmentShaderRelativePath), data.MaterialName, data.IsLit);
             m.SetData(data);
             m.ShaderIdentification = data.ShaderIdentification;
             Indexes.Add(data.ShaderIdentification, InstancedMaterials.Count);
@@ -69,7 +67,7 @@ namespace Dazed.Vitals.Rendering
             {
                 if (!m_shader.HasUniform(data.Properties[i].UniformName))
                 {
-                    Scriptorium.Warn($"Material '{m_identifier}' does not have the uniform '{data.Properties[i].UniformName}' so this property was skipped");
+                    Scriptorium.Warn($"Material '{m_identifier}' does not have the uniform '{data.Properties[i].UniformName}' so this property was skipped", DazedInstance.LoggingDomain);
                     continue;
                 }
 
@@ -82,20 +80,16 @@ namespace Dazed.Vitals.Rendering
             if (uniformValue == null)
                 return null;
             Type uniformType = Shader.GetTypeFor(typeName);
-            if (uniformValue.GetType() == typeof(JObject))
+            object? obj = Cereal.TryUnSerializeObject(uniformValue, uniformType);
+            if (uniformType == typeof(TexturePath))
             {
-                object? v = ((JObject)uniformValue).ToObject(uniformType);
-                if (uniformType == typeof(TexturePath))
-                {
-                    SetMainTexture((Texture2D?)ProcessAsTexture(v));
-                    return null;
-                }
-                return v;
+                SetMainTexture((Texture2D?)ProcessAsTexture(obj));
+                return null;
             }
-            else return uniformValue;
+            return obj;
         }
 
-        private Texture? ProcessAsTexture(object? v)
+        private static Texture? ProcessAsTexture(object? v)
         {
             if (v == null)
                 return null;
@@ -106,11 +100,14 @@ namespace Dazed.Vitals.Rendering
             }
             catch (Exception ex)
             {
-                Scriptorium.LogException(ex);
+                Scriptorium.LogException(ex, DazedInstance.LoggingDomain);
                 return null;
             }
         }
 
+        /// <summary>
+        /// Activates the material for next geometry rendered, also triggers a search for modified properties and send them through the GL commands
+        /// </summary>
         public void UseMaterial()
         {
             m_shader.Use();
@@ -131,7 +128,7 @@ namespace Dazed.Vitals.Rendering
             }
             catch (Exception ex)
             {
-                Scriptorium.LogException(ex);
+                Scriptorium.LogException(ex, DazedInstance.LoggingDomain);
             }
         }
         public void TrySetFloat(string name, float value)
@@ -151,7 +148,7 @@ namespace Dazed.Vitals.Rendering
             }
             catch (Exception ex)
             {
-                Scriptorium.LogException(ex);
+                Scriptorium.LogException(ex, DazedInstance.LoggingDomain);
             }
         }
         public void TrySetVector2(string name, Vector2 value)
@@ -171,7 +168,7 @@ namespace Dazed.Vitals.Rendering
             }
             catch (Exception ex)
             {
-                Scriptorium.LogException(ex);
+                Scriptorium.LogException(ex, DazedInstance.LoggingDomain);
             }
         }
         public void TrySetVector3(string name, Vector3 value)
@@ -191,7 +188,7 @@ namespace Dazed.Vitals.Rendering
             }
             catch (Exception ex)
             {
-                Scriptorium.LogException(ex);
+                Scriptorium.LogException(ex, DazedInstance.LoggingDomain);
             }
         }
         public void SetVector4(string name, OpenTK.Mathematics.Color4 value)
@@ -202,7 +199,7 @@ namespace Dazed.Vitals.Rendering
             }
             catch (Exception ex)
             {
-                Scriptorium.LogException(ex);
+                Scriptorium.LogException(ex, DazedInstance.LoggingDomain);
             }
         }
         public void TrySetVector4(string name, OpenTK.Mathematics.Color4 value)
@@ -232,7 +229,7 @@ namespace Dazed.Vitals.Rendering
             }
             catch (Exception ex)
             {
-                Scriptorium.LogException(ex);
+                Scriptorium.LogException(ex, DazedInstance.LoggingDomain);
             }
         }
         public void TrySetMatrix4(string name, Matrix4x4 value)
@@ -251,7 +248,7 @@ namespace Dazed.Vitals.Rendering
             }
             catch (Exception ex)
             {
-                Scriptorium.LogException(ex);
+                Scriptorium.LogException(ex, DazedInstance.LoggingDomain);
             }
         }
         public void TrySetBool(string name, bool value)
@@ -276,13 +273,15 @@ namespace Dazed.Vitals.Rendering
 
         private void UpdateShaderParameters(bool forceAll)
         {
-            for (int i = 0; i < m_params.Count; i++)
-            {
-                if (!forceAll && !m_params[i].Changed)
-                    continue;
-                m_shader.SetInterpretedValue(m_params[i].Name, m_params[i].Value);
-                m_params[i].UnflagChange();
-            }
+            if (!forceAll)
+                // ! Only changed parameters
+                for (short i = 0; i < m_changedParams.Count; i++)
+                    m_shader.SetInterpretedValue(m_params[m_changedParams[i]].Name, m_params[m_changedParams[i]].Value);
+            else
+                // ! All parameters
+                for (short i = 0; i < m_params.Count; i++)
+                    m_shader.SetInterpretedValue(m_params[i].Name, m_params[i].Value);
+            m_changedParams.Clear();
         }
 
         private void ReloadAllParameters() => ReloadAllParameters(true);
@@ -298,7 +297,11 @@ namespace Dazed.Vitals.Rendering
         private int ParameterLocation(string name) => m_keyToIndex[name];
         private void SetValue<T>(string name, T value) where T : struct
         {
-            m_params[ParameterLocation(name)].SetValue(value);
+            int position = ParameterLocation(name);
+            m_params[position].SetValue(value, out var changed);
+            if (!changed)
+                return;
+            m_changedParams.Add((short)position);
         }
 
         private Material(Shader shader, string? identifier = null, bool isLit = false)

@@ -18,8 +18,9 @@ namespace Dazed.Vitals
         internal static bool IsContextRuntime { get; private set; }
 
         public static bool HasQuit { get; private set; }
+        internal static LoggingDomain LoggingDomain { get; } = new("Runtime", "SIN");
 
-        private static SplashScreen SplashScreen;
+        private static SplashScreen SplashScreen = null!;
 
         private readonly static KeyCombination _reloadShadersCombo = new(Keys.LeftControl, Keys.F8);
 
@@ -41,8 +42,8 @@ namespace Dazed.Vitals
             Artist.Initialize();
             Artist.SetResolution(ClientSize.X, ClientSize.Y);
             
-            UpdateFrequency = CurrentMonitor.CurrentVideoMode.RefreshRate;
-            VSync = VSyncMode.Adaptive;
+            UpdateFrequency = 60;
+            // VSync = VSyncMode.Off;
 
             SplashScreen.Start();
         }
@@ -106,7 +107,7 @@ namespace Dazed.Vitals
         protected override void OnRenderFrame(FrameEventArgs args)
         {
             base.OnRenderFrame(args);
-            if(HasQuit)
+            if (HasQuit)
                 return;
             Phone.Draw();
             Artist.DrawFrame(args);

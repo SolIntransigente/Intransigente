@@ -17,7 +17,7 @@ internal class DynamicObjectProperty
     {
         // ? Could add an interface that marks a class as supported
         if (!valueType.IsValueType)
-            Scriptorium.Warn($"Property of name '{ParameterName}' may not be displayed because it is a class type and not a value type.");
+            Scriptorium.Warn($"Property of name '{ParameterName}' may not be displayed because it is a class type and not a value type.", LevelEditorContext.logDom);
         ParameterName = name;
         m_paramValue = defaultValue;
         ValueType = valueType;
@@ -27,7 +27,7 @@ internal class DynamicObjectProperty
         Type typeOfAssigned = value.GetType();
         if (typeOfAssigned != ValueType)
         {
-            Scriptorium.Error($"There is a value mismatch between the value type of parameter [{ParameterName} | Of type {ValueType}] and the new value of type {typeOfAssigned}");
+            Scriptorium.Error($"There is a value mismatch between the value type of parameter [{ParameterName} | Of type {ValueType}] and the new value of type {typeOfAssigned}", LevelEditorContext.logDom);
             return;
         }
         ParameterValue = value;

@@ -193,7 +193,7 @@ namespace Dazed.Vitals.Rendering.GUI
             if (_textFont == null)
             {
                 if (DebugState.DebugMedium)
-                    Scriptorium.Warn("Text renderer without font assigned. Setting default font.");
+                    Scriptorium.Warn("Text renderer without font assigned. Setting default font.", DazedInstance.LoggingDomain);
                 _textFont = Font.DefaultFont;
                 return;
             }
@@ -211,7 +211,7 @@ namespace Dazed.Vitals.Rendering.GUI
             if (_textFont == null)
             {
                 if (DebugState.DebugMedium)
-                    Scriptorium.Warn("Text renderer without font assigned. Setting default font.");
+                    Scriptorium.Warn("Text renderer without font assigned. Setting default font.", DazedInstance.LoggingDomain);
                 _textFont = Font.DefaultFont;
                 return;
             }

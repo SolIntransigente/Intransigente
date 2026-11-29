@@ -11,6 +11,8 @@ namespace Intransigente
         private static ExceptionThrownMessage? _onException;
         private static bool _end;
 
+        private static readonly LoggingDomain logDom = new("Runtime Program", "SIN");
+
         private static readonly List<string> _compiledLogs = new();
         static void Main(string[] args)
         {
@@ -81,7 +83,7 @@ namespace Intransigente
         {
             if (DazedInstance.LastUpdateCall.ElapsedMilliseconds >= SecondsForProgramAnswer * 1000)
             {
-                Scriptorium.Warn($"It's been at least {SecondsForProgramAnswer}s since last update from the game, and so it was terminated.");
+                Scriptorium.Warn($"It's been at least {SecondsForProgramAnswer}s since last update from the game, and so it was terminated.", logDom);
                 Environment.Exit(-1);
             }
             else

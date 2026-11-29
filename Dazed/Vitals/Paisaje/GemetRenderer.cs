@@ -4,7 +4,7 @@ using OpenTK.Graphics.OpenGL;
 
 namespace Dazed.Vitals.Paisaje;
 
-public class GemetRenderer
+public class GemetRenderer : IDisposable
 {
     private const byte ByteSizeOfHalf = 2;
     private readonly ushort m_indicesCount;
@@ -18,10 +18,10 @@ public class GemetRenderer
     {
         if(verts == null || verts.Length == 0 || texCoords == null || texCoords.Length == 0 || indices == null || indices.Length == 0)
         {
-            Scriptorium.Error("A paisaje geometry object tried to be created with empty or null arguments");
-            Scriptorium.Error($"verts array is <{(verts == null ? "null" : "empty")}>");
-            Scriptorium.Error($"Texture coordinates array is <{(texCoords == null ? "null" : "empty")}>");
-            Scriptorium.Error($"Indices array is <{(indices == null ? "null" : "empty")}>");
+            Scriptorium.Error("A paisaje geometry object tried to be created with empty or null arguments", DazedInstance.LoggingDomain);
+            Scriptorium.Error($"verts array is <{(verts == null ? "null" : "empty")}>", DazedInstance.LoggingDomain);
+            Scriptorium.Error($"Texture coordinates array is <{(texCoords == null ? "null" : "empty")}>", DazedInstance.LoggingDomain);
+            Scriptorium.Error($"Indices array is <{(indices == null ? "null" : "empty")}>", DazedInstance.LoggingDomain);
             throw new NullReferenceException();
         }
         
@@ -64,12 +64,12 @@ public class GemetRenderer
         return vertData;
     }
 
-    public void Render(in RenderingData data)
+    public void Draw(in RenderingData data)
     {
         if (m_mat == null)
         {
             if (DebugState.DebugLow)
-                Scriptorium.Warn("A mesh can not be drawn because it has no shader");
+                Scriptorium.Warn("A mesh can not be drawn because it has no shader", DazedInstance.LoggingDomain);
             return;
         }
         Artist.SetCommonValues(m_mat, in data);
@@ -82,5 +82,6 @@ public class GemetRenderer
     public void Dispose()
     {
         GL.DeleteVertexArray(m_vao);
+        GC.SuppressFinalize(this);
     }
 }

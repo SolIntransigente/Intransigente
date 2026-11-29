@@ -1,10 +1,12 @@
 ﻿using Dazed.Vitals;
+using Dazed.Vitals.Paisaje;
 using Dazed.Vitals.Rendering;
 using OpenTK.Graphics.OpenGL;
 using System;
 using System.IO;
 using System.Linq;
 using System.Numerics;
+using System.Runtime.CompilerServices;
 
 namespace DazedGUITools.Windows.LevelEditor.Representations
 {
@@ -16,6 +18,8 @@ namespace DazedGUITools.Windows.LevelEditor.Representations
 
         private int _vertexArrayObject, _elementBufferObject, _vertexBufferObject;
         private readonly VertexData[] m_vertData;
+
+        public Vector3 Center => m_center;
         private Vector3 m_center;
         private readonly ushort[] m_indices;
 
@@ -24,6 +28,8 @@ namespace DazedGUITools.Windows.LevelEditor.Representations
 
         private bool m_destroyed;
         private static event Action? OnMaterialReload;
+
+        public Vector2 XAxisBound, YAxisBound, ZAxisBound;
 
         public bool FlipTextureCoordinateX
         {
@@ -64,7 +70,7 @@ namespace DazedGUITools.Windows.LevelEditor.Representations
             }
         }
 
-        public ObjectType ObjType => ObjectType.Geometry;
+        public virtual ObjectType ObjType => ObjectType.Geometry;
 
         private bool m_useZtoY, m_useZtoX;
 
@@ -104,7 +110,7 @@ namespace DazedGUITools.Windows.LevelEditor.Representations
             return new GeometryRepresentation([maxVert, bottomRight, minVert, topLeft], [/*First triangle: */0, 1, 3, /*The other triangle:*/ 1, 2, 3]);
         }
 
-        private GeometryRepresentation(VertexData[] vertexData, ushort[] indices)
+        protected  GeometryRepresentation(VertexData[] vertexData, ushort[] indices)
         {
             if (vertexData.Length < 3)
                 throw new ArgumentOutOfRangeException(nameof(vertexData), "Vertex count must be at least 3");
@@ -113,12 +119,11 @@ namespace DazedGUITools.Windows.LevelEditor.Representations
             m_indices = indices;
             m_center = new();
             ParentedSection = LevelEditorContext.CurrentlySelectedSection;
-            MaterialPath = Path.Combine(MainWindow.ProjectResourcesFolder, CommonPaths.MaterialFolderName);
-            MaterialPath = Path.Combine(MaterialPath, "default" + CommonPaths.MaterialExtension);
+            MaterialPath = "default" + CommonPaths.MaterialExtension;
             bool trySet = TrySetMaterial(MaterialPath, out string msg);
             if (!trySet)
             {
-                Scriptorium.Warn(msg);
+                Scriptorium.Warn(msg, LevelEditorContext.logDom);
             }
             UpdateData();
             OnMaterialReload += ReloadMaterial;
@@ -134,16 +139,16 @@ namespace DazedGUITools.Windows.LevelEditor.Representations
             catch (Exception ex)
             {
                 hadException = true;
-                Scriptorium.LogException(ex);
+                Scriptorium.LogException(ex, LevelEditorContext.logDom);
             }
             if(DebugState.DebugMedium || hadException)
-                Scriptorium.Message("From object source: " + (source == null ? "null" : source.ToString()));
+                Scriptorium.Message("From object source: " + (source == null ? "null" : source.ToString()), LevelEditorContext.logDom);
         }
 
         private void ReloadMaterial()
         {
             if (!TrySetMaterial(MaterialPath, out string msg))
-                Scriptorium.Warn(msg);
+                Scriptorium.Warn(msg, LevelEditorContext.logDom);
         }
 
         public void Destroy()
@@ -164,7 +169,7 @@ namespace DazedGUITools.Windows.LevelEditor.Representations
 
         private void UpdateData()
         {
-            SetUpData();
+            PrepareData();
             UpdateBuffers();
         }
 
@@ -214,10 +219,20 @@ namespace DazedGUITools.Windows.LevelEditor.Representations
             GL.VertexAttribPointer(textCoord, 2, VertexAttribPointerType.Float, false, 5 * sizeof(float), 3 * sizeof(float));
         }
 
-        private void SetUpData()
-        {
+        private void PrepareData()
+        {   
+            Vector2 deltaX, deltaY, deltaZ;
+            deltaX = deltaY = deltaZ = Vector2.Zero;
             for (int i = 0; i < m_vertData.Length; i++)
+            {
                 m_center += m_vertData[i].Position;
+                deltaX = new(float.Min(deltaX.X, m_vertData[i].Position.X), float.Max(deltaX.Y, m_vertData[i].Position.X));
+                deltaY = new(float.Min(deltaY.X, m_vertData[i].Position.Y), float.Max(deltaY.Y, m_vertData[i].Position.Y));
+                deltaZ = new(float.Min(deltaZ.X, m_vertData[i].Position.Z), float.Max(deltaZ.Y, m_vertData[i].Position.Z));
+            }
+            XAxisBound = deltaX;
+            YAxisBound = deltaY;
+            ZAxisBound = deltaZ;
 
             m_center /= m_vertData.Length;
             for (int i = 0; i < m_vertData.Length; i++)
@@ -235,7 +250,8 @@ namespace DazedGUITools.Windows.LevelEditor.Representations
         internal void Draw()
         {
             GL.BindVertexArray(_vertexArrayObject);
-            GeometryMaterial.SetMatrix4("model", Matrix4x4.Identity);
+            //Setting "model" value, as most shaders would actually implement it
+            GeometryMaterial.TrySetMatrix4("model", Matrix4x4.Identity);
             GeometryMaterial.SetMatrix4("projection", LevelEditorCamera.Projection);
             GeometryMaterial.SetMatrix4("view", LevelEditorCamera.View);
             GeometryMaterial.UseMaterial();
@@ -309,12 +325,15 @@ namespace DazedGUITools.Windows.LevelEditor.Representations
             UpdateData();
         }
 
-        public bool TrySetMaterial(string path, out string message) 
+        private static readonly string s_matPath = Path.Combine(MainWindow.ProjectResourcesFolder, CommonPaths.MaterialFolderName);
+        public bool TrySetMaterial(string relativePath, out string message) 
         {
             message = string.Empty;
+            relativePath = relativePath.ToLower();
+            string path = Path.Combine(s_matPath, relativePath);
             if (!path.EndsWith(CommonPaths.MaterialExtension)) 
             {
-                message = $"File is not material, or does not have the appropiate extesion '{CommonPaths.MaterialExtension}'";
+                message = $"File is not material, or does not have the appropriate extension '{CommonPaths.MaterialExtension}'";
                 return false;
             }
             var data = Cereal.SafeLoadData<SerializedMaterialData>(path, out bool successful);
@@ -334,7 +353,7 @@ namespace DazedGUITools.Windows.LevelEditor.Representations
                 message = ex.Message;
                 return false;
             }
-            MaterialPath = path;
+            MaterialPath = relativePath;
             GeometryMaterial.ReloadAllParameters(true);
             TrySetLightData();
             return true;
@@ -347,7 +366,7 @@ namespace DazedGUITools.Windows.LevelEditor.Representations
 
         internal void ForceUpdate()
         {
-            if (DebugState.DebugMedium) Scriptorium.Warn("Forced to update");
+            if (DebugState.DebugMedium) Scriptorium.Warn("Forced to update", LevelEditorContext.logDom);
             UpdateData();
         }
 
@@ -360,5 +379,30 @@ namespace DazedGUITools.Windows.LevelEditor.Representations
                     m_vertData[i].Flag.useZ0 = !m_vertData[i].Flag.useZ0; 
             UpdateData();
         }
+
+        internal bool WithinPoints(Vector3 line0, Vector3 line1, out float distSqr)
+        {
+            Vector3 min = Vector3.Min(line0, line1);
+            Vector3 max = Vector3.Max(line0, line1);
+            distSqr = 0;
+            if (!WithinAxisBound(min.X, max.X, XAxisBound) && !WithinAxisBound(min.Y, max.Y, YAxisBound) && !WithinAxisBound(min.Z, max.Z, ZAxisBound))
+                return false;
+            //Should change this to be relative to intersection with geometry
+            distSqr = Vector3.Distance(m_center, line0);
+            return true;
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private static bool WithinAxisBound(float min, float max, Vector2 axisBound) => MathTeacher.Within(min, axisBound.X, max) || MathTeacher.Within(min, axisBound.Y, max);
+
+        protected virtual SerializedDynamic? GetDynamicData() => null; 
+
+        public SerializedElementData SerializeObject(ushort sectionID)
+        {
+            LevelEditorContext.ConvertVertexData(m_vertData, out Half[] vertData, out Half[] texCoords);
+            return new(GetDynamicData(), new(vertData, texCoords, m_indices, MaterialPath, sectionID));
+        }
+
+        internal static string GetRelative(string absPath) => Path.GetRelativePath(s_matPath, absPath);
     }
 }

@@ -13,14 +13,14 @@ namespace Dazed.Vitals
     public readonly struct KeyCombination
     {
         private readonly KeyCombinationType _kCT;
-        private readonly Keys[] _k;
+        private readonly GeneralKey[] _k;
 
         public bool KeysDown()
         {
             int count = 0;
-            foreach(Keys key in _k)
+            foreach(GeneralKey key in _k)
             {
-                if (Input.IsKeyDown(key))
+                if (key.IsKeyDown())
                     if (_kCT == KeyCombinationType.Or)
                         return true;
                     else if (_kCT == KeyCombinationType.And)
@@ -31,9 +31,9 @@ namespace Dazed.Vitals
         public bool KeysUp()
         {
             int count = 0;
-            foreach (Keys key in _k)
+            foreach (GeneralKey key in _k)
             {
-                if (Input.IsKeyUp(key))
+                if (key.IsKeyUp())
                     if (_kCT == KeyCombinationType.Or)
                         return true;
                     else if (_kCT == KeyCombinationType.And)
@@ -48,9 +48,9 @@ namespace Dazed.Vitals
         /// <returns></returns>
         public bool KeysReleased()
         {
-            foreach (Keys key in _k)
+            foreach (GeneralKey key in _k)
             {
-                if (Input.WasKeyReleased(key))
+                if (key.WasKeyJustPressed())
                     return true;
             }
             return false;
@@ -59,18 +59,18 @@ namespace Dazed.Vitals
         public bool FirstHoldSecondPressed()
         {
             if(_k.Length != 2) return false;
-            return Input.IsKeyDown(_k[0]) && Input.KeyJustPressed(_k[1]);
+            return _k[0].IsKeyDown() && _k[1].WasKeyJustPressed();
         }
 
-        public KeyCombination(Keys[] keys, KeyCombinationType keyCombination = KeyCombinationType.And)
+        public KeyCombination(GeneralKey[] keys, KeyCombinationType keyCombination = KeyCombinationType.And)
         {
             if (keys.Length == 1)
-                Scriptorium.Warn("Key combination structure should not be used for single key triggers");
+                Scriptorium.Warn("Key combination structure should not be used for single key triggers", Input.logDom);
             _kCT = keyCombination;
             _k = keys;
         }
 
-        public KeyCombination(Keys key0, Keys key1, KeyCombinationType keyCombination = KeyCombinationType.And)
+        public KeyCombination(GeneralKey key0, GeneralKey key1, KeyCombinationType keyCombination = KeyCombinationType.And)
         {
             _kCT = keyCombination;
             _k = [key0, key1];

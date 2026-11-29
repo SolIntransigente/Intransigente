@@ -97,7 +97,7 @@ namespace Dazed.Vitals.Rendering
             if (IsMainCamera)
             {
                 if(DebugState.DebugMedium)
-                    Scriptorium.Warn("Main camera disposed");
+                    Scriptorium.Warn("Main camera disposed", DazedInstance.LoggingDomain);
                 _mainCameraDisposed = true;
             }
             else

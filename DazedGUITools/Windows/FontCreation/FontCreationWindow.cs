@@ -201,7 +201,7 @@ namespace DazedGUITools.Windows.FontCreation
                     }
                     catch(IndexOutOfRangeException ex)
                     {
-                        Scriptorium.Warn($"Characters length limit reached, this is normal when image size <{charAmountX * charAmountY}> is greater than the character count <{allCharacters.Length}>.");
+                        Scriptorium.Warn($"Characters length limit reached, this is normal when image size <{charAmountX * charAmountY}> is greater than the character count <{allCharacters.Length}>.", MainWindow.LoggingDomain);
                         continue;
                     }
                 }
@@ -243,7 +243,7 @@ namespace DazedGUITools.Windows.FontCreation
             }
             catch(Exception ex)
             {
-                Scriptorium.LogException(ex);
+                Scriptorium.LogException(ex, MainWindow.LoggingDomain);
                 return false;
             }
         }

@@ -34,7 +34,7 @@ public class FieldsDrawingHelper
         Type typeOfVal = valType;
         if (!AllFuncs.ContainsKey(typeOfVal))
         {
-            Scriptorium.Error($"There is no function for drawing fields of type: {typeOfVal.Name}");
+            Scriptorium.Error($"There is no function for drawing fields of type: {typeOfVal.Name}", MainWindow.LoggingDomain);
             return false;
         }
         var func = AllFuncs[typeOfVal];

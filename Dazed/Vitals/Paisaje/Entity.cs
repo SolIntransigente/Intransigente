@@ -35,7 +35,7 @@ public abstract class Entity : PaisajeObject, IDynamic, IEntity
         var data = Cereal.SafeLoadData<SerializedMaterialData>(PathToMaterialData, out bool successful);
         if(!successful)
         {
-            Scriptorium.Error($"Entity <{Identifier}> failed to load its material data, check console for more information.");
+            Scriptorium.Error($"Entity <{Identifier}> failed to load its material data, check console for more information.", DazedInstance.LoggingDomain);
             m_material = Material.MissingMaterial;
         }
         else

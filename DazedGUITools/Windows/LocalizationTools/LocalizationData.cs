@@ -25,7 +25,7 @@ namespace DazedGUITools.Windows.LocalizationTools
         public static string[]? AvailableLocalizations => _availableLocalizations;
         public static bool MainStringTableAssigned { get; private set; }
         internal static bool LocalizationsExist => _availableLocalizations != null && _availableLocalizations.Length > 0;
-        internal static string MainStringTablePath => MainWindow.ProjectFolderCombine(Locals.MainStringTablePath);
+        internal static string MainStringTablePath => MainWindow.ProjectFolderCombine(CommonPaths.MainStringTablePath);
         internal static string LocalizationFolderPath => MainWindow.ProjectFolderCombine(CommonPaths.LocalizationFolderName);
 
         internal static int ItemsCount => _identifiers.Count;
@@ -33,7 +33,7 @@ namespace DazedGUITools.Windows.LocalizationTools
         private static int _itemQueuedForDeletion = -1;
 
         private static SerializedLanguageInfo CurrentLanguageInfo => _languageInfo[_currentLanguageIndex];
-        internal static string CurrentStringTablePath => Path.Combine(LocalizationFolderPath, $"{CurrentLanguageInfo.ShortName}{Locals.StringTableFileExtension}");
+        internal static string CurrentStringTablePath => Path.Combine(LocalizationFolderPath, $"{CurrentLanguageInfo.ShortName}{CommonPaths.StringTableFileExtension}");
 
         static LocalizationData()
         {
@@ -48,7 +48,7 @@ namespace DazedGUITools.Windows.LocalizationTools
         {
             List<string> filesPaths = [];
             DirectoryInfo directoryInfo = new(LocalizationFolderPath);
-            filesPaths.AddRange(from file in directoryInfo.GetFiles() where file.Name.EndsWith(Locals.LocalInfoExtension) select file.FullName);
+            filesPaths.AddRange(from file in directoryInfo.GetFiles() where file.Name.EndsWith(CommonPaths.LocalInfoExtension) select file.FullName);
 
             _localizationsPath.Clear();
             var info = new SerializedLanguageInfo[filesPaths.Count];
@@ -65,7 +65,7 @@ namespace DazedGUITools.Windows.LocalizationTools
 
         internal static void LoadLocalization()
         {
-            var path = Path.Combine(LocalizationFolderPath, $"{CurrentLanguageInfo.ShortName}{Locals.StringTableFileExtension}");
+            var path = Path.Combine(LocalizationFolderPath, $"{CurrentLanguageInfo.ShortName}{CommonPaths.StringTableFileExtension}");
             var content = File.ReadAllText(path);
             if (string.IsNullOrEmpty(content))
                 return;

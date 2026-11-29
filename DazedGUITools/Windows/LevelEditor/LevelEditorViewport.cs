@@ -1,4 +1,5 @@
 ﻿using Dazed.Vitals;
+using Dazed.Vitals.Operations;
 using ImGuiNET;
 using OpenTK.Windowing.GraphicsLibraryFramework;
 using System;
@@ -30,6 +31,9 @@ namespace DazedGUITools.Windows.LevelEditor
         private static readonly KeyCombination PreviousVertexCombo = new (Keys.LeftControl, Keys.Space);
         private static readonly KeyCombination FlipNormalCombo = new (Keys.LeftControl, Keys.F);
         private static readonly KeyCombination InstantiateObjectCombo = new (Keys.LeftControl, Keys.N);
+        private static readonly KeyCombination SelectObjectCombo = new (Keys.LeftControl, MouseButton.Left);
+
+        private static OpsResultSimple? lastSavingOps;
 
         protected override void OnInitialize()
         {
@@ -55,7 +59,17 @@ namespace DazedGUITools.Windows.LevelEditor
                 LevelEditorContext.AddNewQuad(min, max);
             }
             ImGui.SameLine();
-            ImGui.Text(LevelEditorCamera.Position.ToString());
+            if (ImGui.Button("Save"))
+            {
+                lastSavingOps = LevelEditorContext.TryProcessPaisaje("testName");
+                if (!lastSavingOps.Value.Successful)
+                    _ = new ContextMessage("Saving Operation Failed", lastSavingOps.Value.Message, ["Close"]);
+            }
+            if (lastSavingOps.HasValue && lastSavingOps.Value.Successful)
+            {
+                ImGui.SameLine();
+                ImGui.TextColored(Vector4Colors.Green, lastSavingOps.Value.Message);
+            }
             Vector2 size = ImGui.GetWindowSize();
             LevelEditorContext.TryUpdateSize((short)size.X, (short)size.Y);
             LevelEditorContext.Draw();
@@ -108,9 +122,6 @@ namespace DazedGUITools.Windows.LevelEditor
             }
             _rotX = MathF.Max(-89, MathF.Min(89, _rotX));
             LevelEditorCamera.SetEulerRotation(new(_rotX, _rotY, 0));
-        
-            if (Input.IsKeyDown(MouseButton.Left))
-                LevelEditorContext.TrySelectPlane();
         }
 
         private static void ProcessCommands()
@@ -123,6 +134,8 @@ namespace DazedGUITools.Windows.LevelEditor
                 LevelEditorContext.SelectedGeometry?.FlipNormal();
             if (InstantiateObjectCombo.FirstHoldSecondPressed())
                 _ = new LevelEditorInstancingWindow();
+            if (SelectObjectCombo.FirstHoldSecondPressed())
+                LevelEditorContext.TrySelectObject(LevelEditorCamera.Position, LevelEditorCamera.Forward);
         }
     }
 }

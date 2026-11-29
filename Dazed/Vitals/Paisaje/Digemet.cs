@@ -1,4 +1,5 @@
 using System.Numerics;
+using Dazed.Vitals.Rendering;
 
 namespace Dazed.Vitals.Paisaje;
 
@@ -16,8 +17,10 @@ public abstract class Digemet : PaisajeObject, IDynamic, IGeometry
     private bool m_exists;
 
     private GemetRenderer m_renderer = null!;
+    public ushort SectionID => CullingData.EntitySectionID;
 
-    public void AssignData(string pathToMaterialData, Half[] verts, Half[] texCoords, ushort[] indices)
+    //SectionID is ignored, as it has no effect on dynamic level geometry
+    public void AssignData(string pathToMaterialData, Half[] verts, Half[] texCoords, ushort[] indices, ushort sectionID)
     {
         Vector3 center = Vector3.Zero;
         for(short i = 0; i < verts.Length;)
@@ -41,6 +44,11 @@ public abstract class Digemet : PaisajeObject, IDynamic, IGeometry
         m_renderer = new(pathToMaterialData, newVerts, texCoords, indices);
         m_transform = new () {Position = center};
         m_exists = true;
+    }
+
+    public override void DrawUpdate(in RenderingData data, in CullingData cullingData)
+    {
+        IGeometry.Draw(Renderer, SectionID, data, cullingData);
     }
 
     public void Destroy()

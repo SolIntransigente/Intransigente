@@ -3,6 +3,7 @@ using OpenTK.Windowing.Common;
 using Dazed.Vitals.Rendering.RenderDebug;
 using Dazed.Vitals.AssetReference;
 using System.Numerics;
+using Dazed.Vitals.Paisaje;
 
 namespace Dazed.Vitals.Rendering
 {
@@ -245,7 +246,7 @@ namespace Dazed.Vitals.Rendering
             if (status != FramebufferErrorCode.FramebufferComplete)
             {
                 string message = "Frame buffer failed with status: " + status.ToString();
-                Scriptorium.Error(message);
+                Scriptorium.Error(message, DazedInstance.LoggingDomain);
                 throw new Exception(message);
             }
         }
@@ -253,7 +254,7 @@ namespace Dazed.Vitals.Rendering
         internal static void TriggerAllShadersReload()
         {
             if(DebugState.DebugLow)
-                Scriptorium.Warn("Reloading all shader...");
+                Scriptorium.Warn("Reloading all shader...", DazedInstance.LoggingDomain);
             Shader.Reload();
         }
 
@@ -279,7 +280,7 @@ namespace Dazed.Vitals.Rendering
             if (_secondaryCamera != null)
             {
                 if(DebugState.DebugMedium)
-                    Scriptorium.Warn("A secondary camera is already assigned and yet another one is trying to replace it.");
+                    Scriptorium.Warn("A secondary camera is already assigned and yet another one is trying to replace it.", DazedInstance.LoggingDomain);
                 return;
             }
             _secondaryCamera = viewportCamera;
@@ -290,7 +291,7 @@ namespace Dazed.Vitals.Rendering
             if (_secondaryCamera == null)
             {
                 if(DebugState.DebugMedium)
-                    Scriptorium.Warn("A path of execution is trying to remove a secondary camera when it is not yet assigned.");
+                    Scriptorium.Warn("A path of execution is trying to remove a secondary camera when it is not yet assigned.", DazedInstance.LoggingDomain);
                 return;
             }
             _secondaryCamera = null;
@@ -351,6 +352,7 @@ namespace Dazed.Vitals.Rendering
             RenderingData data;
             data = new(ViewportCamera.MainCamera.Projection, ViewportCamera.MainCamera.View, ViewportCamera.MainCamera.Transform.Position, ViewportCamera.MainCamera.ViewFrustum);
             GL.Clear(ClearBufferMask.DepthBufferBit);
+            Mundo.DrawPaisaje(data);
             RenderPass(RenderingPass.geometryFirst, data);
             if (DebugState.DebugMedium)
             {
@@ -379,13 +381,12 @@ namespace Dazed.Vitals.Rendering
                 LightCategory.Directional => PrefabDirectionalLightParameters
             };
         }
-
+        private readonly static short?[] indexes = new short?[MaximumRenderedLights];
+        private readonly static Half[] weights = new Half[MaximumRenderedLights];
         private static void ArrangeRenderedLights()
         {
             RestoreCounts();
             byte currentCount = 0;
-            short?[] indexes = new short?[MaximumRenderedLights];
-            Half[] weights = new Half[MaximumRenderedLights];
             for(short i = 0; i < LightInstances.Count; i++)
             {
                 if (LightInstances[i] == null)
@@ -424,7 +425,6 @@ namespace Dazed.Vitals.Rendering
             LightCounts.Add(LightCategory.Point, 0);
             LightCounts.Add(LightCategory.SpotLight, 0);
             LightCounts.Add(LightCategory.Directional, 0);
-            LightCounts.Add(LightCategory.Other, 0);
         }
 
         private static void DrawTemporal(in RenderingData data)
@@ -478,9 +478,7 @@ namespace Dazed.Vitals.Rendering
             if (partMaterial == null) return;
             partMaterial.SetMatrix4("view", data.ViewMatrix);
             partMaterial.SetMatrix4("projection", data.ProjectionMatrix);
-            partMaterial.SetMatrix4("model", Matrix4x4.Identity);
-            //? Should object color be set somewhere else??
-            partMaterial.SetVector3("objectColor", new Vector3(1f, 1f, 1f));
+            partMaterial.SetMatrix4("model", MathTeacher.Identity);
 
             partMaterial.SetVector3("ambientColor", AmbientResult);
         }

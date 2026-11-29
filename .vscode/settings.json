@@ -11,5 +11,6 @@
         "Paisaje",
         "Renderable"
     ],
-    "terminal.explorerKind": "external"
+    "terminal.explorerKind": "external",
+    "terminal.integrated.shellIntegration.showCommandGuide": false,
 }

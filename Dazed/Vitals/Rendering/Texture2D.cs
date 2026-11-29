@@ -19,7 +19,7 @@ namespace Dazed.Vitals.Rendering
                 {
                     if(!DebugState.DebugLow)
                         return;
-                    Scriptorium.Warn("Image is readonly and can not be modified");
+                    Scriptorium.Warn("Image is readonly and can not be modified", DazedInstance.LoggingDomain);
                     return;
                 }
                 if (value == null)

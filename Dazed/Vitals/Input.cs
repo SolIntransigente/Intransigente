@@ -9,6 +9,8 @@ namespace Dazed.Vitals
 {
     public static class Input
     {
+        internal static readonly LoggingDomain logDom = new("Input", "SIN");
+
         private static KeyboardState _kState = null!;
         private static MouseState _mState = null!;
 
@@ -23,7 +25,7 @@ namespace Dazed.Vitals
         public static Vector2 MouseDelta => _mouseDelta;
         private static Vector2 _mouseDelta;
 
-        public static void UpdateInputState(KeyboardState keyboardState,  MouseState mouseState)
+        public static void UpdateInputState(in KeyboardState keyboardState, in MouseState mouseState)
         {
             _kState = keyboardState;
             _mState = mouseState;
@@ -43,24 +45,123 @@ namespace Dazed.Vitals
             _mouseDelta = _mState.Delta;
         }
 
-        public static bool IsKeyDown(Keys key) => _kState.IsKeyDown(key);
-        public static bool IsKeyDown(MouseButton button) => _mState.IsButtonDown(button);
-        public static bool LeftClickDown() => _mState.IsButtonDown(MouseButton.Left);
-        public static bool RightClickDown() => _mState.IsButtonDown(MouseButton.Right);
-        public static bool MiddleClickDown() => _mState.IsButtonDown(MouseButton.Middle);
+        public static bool IsKeyDown(Keys key)
+        {
+            if (_kState == null)
+            {
+                Scriptorium.Warn("Input state is null", logDom);
+                return false;
+            }
+            return _kState.IsKeyDown(key);
+        }
 
+        public static bool IsKeyDown(MouseButton button)
+        {
+            if (_mState  == null)
+            {
+                Scriptorium.Warn("Input state is null", logDom);
+                return false;
+            }
+            return _mState.IsButtonDown(button);
+        }
 
-        public static bool IsKeyUp(Keys key) => !_kState.IsKeyDown(key);
-        public static bool IsKeyUp(MouseButton button) => !_mState.IsButtonDown(button);
+        public static bool LeftClickDown()
+        {
+            if (_mState == null)
+            {
+                Scriptorium.Warn("Input state is null", logDom);
+                return false;
+            }
+            return _mState.IsButtonDown(MouseButton.Left);
+        }
 
-        public static bool WasKeyReleased(Keys key) => _kState.IsKeyReleased(key);
-        public static bool WasKeyReleased(MouseButton button) => _mState.IsButtonReleased(button);
-        
-        public static bool KeyJustPressed(Keys key) => _kState.IsKeyPressed(key);
-        public static bool KeyJustPressed(MouseButton button) => _mState.IsButtonPressed(button);
+        public static bool RightClickDown()
+        {
+            if (_mState == null)
+            {
+                Scriptorium.Warn("Input state is null", logDom);
+                return false;
+            }
+            return _mState.IsButtonDown(MouseButton.Right);
+        }
+
+        public static bool MiddleClickDown()
+        {
+            if (_mState == null)
+            {
+                Scriptorium.Warn("Input state is null", logDom);
+                return false;
+            }
+            return _mState.IsButtonDown(MouseButton.Middle);
+        }
+
+        public static bool IsKeyUp(Keys key)
+        {
+            if (_kState == null)
+            {
+                Scriptorium.Warn("Input state is null", logDom);
+                return false;
+            }
+            return !_kState.IsKeyDown(key);
+        }
+
+        public static bool IsKeyUp(MouseButton button)
+        {
+            if (_mState == null)
+            {
+                Scriptorium.Warn("Input state is null", logDom);
+                return false;
+            }
+            return !_mState.IsButtonDown(button);
+        }
+
+        public static bool WasKeyReleased(Keys key)
+        {
+            if (_kState == null)
+            {
+                Scriptorium.Warn("Input state is null", logDom);
+                return false;
+            }
+            return _kState.IsKeyReleased(key);
+        }
+
+        public static bool WasKeyReleased(MouseButton button)
+        {
+            if (_mState == null)
+            {
+                Scriptorium.Warn("Input state is null", logDom);
+                return false;
+            }
+            return _mState.IsButtonReleased(button);
+        }
+
+        public static bool KeyJustPressed(Keys key)
+        {
+            if (_kState == null)
+            {
+                Scriptorium.Warn("Input state is null", logDom);
+                return false;
+            }
+            return _kState.IsKeyPressed(key);
+        }
+
+        public static bool KeyJustPressed(MouseButton button)
+        {
+            if (_mState == null)
+            {
+                Scriptorium.Warn("Input state is null", logDom);
+                return false;
+            }
+            return _mState.IsButtonPressed(button);
+        }
 
         public static int[] GetPressedNumbers()
         {
+            if (_kState == null)
+            {
+                Scriptorium.Warn("Input state is null", logDom);
+                return [];
+            }
             List<int> nums = new();
             if (IsKeyDown(Keys.D1))
                 nums.Add(1);

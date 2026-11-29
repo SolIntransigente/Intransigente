@@ -38,10 +38,19 @@ internal class VertexHighlight
         GL.VertexAttribPointer(positionLocation, 3, VertexAttribPointerType.Float, false, 3 * sizeof(float), 0);
     }
 
+    private Vector3 lastPos;
+    private Matrix4x4 lastPosMat;
+    private readonly Matrix4x4 ScaleMat = Matrix4x4.CreateScale(0.15f);
+
     public void DrawAt(Vector3 atPosition)
     {
+        if (atPosition != lastPos)
+        {
+            lastPos = atPosition;
+            lastPosMat = Matrix4x4.CreateTranslation(atPosition);
+        }
         GL.BindVertexArray(s_vao);
-        s_vertMaterial.SetMatrix4("model", Matrix4x4.CreateScale(0.15f) * Matrix4x4.CreateTranslation(atPosition));
+        s_vertMaterial.SetMatrix4("model", ScaleMat * lastPosMat);
         s_vertMaterial.SetMatrix4("view", LevelEditorCamera.View);
         s_vertMaterial.SetMatrix4("projection", LevelEditorCamera.Projection);
         s_vertMaterial.UseMaterial();

@@ -7,6 +7,7 @@ public class PaisajeInstance
 {
     private readonly PaisajeObject[] m_objects;
     private readonly uint[] m_dynamicObjsIndices;
+    
     public PaisajeVariables PaisajeVariables => m_vars;
     private PaisajeVariables m_vars;
 
@@ -37,11 +38,10 @@ public class PaisajeInstance
         return Mundo.GetElementType(element.Dynamic.Value.TypeName);
     }
 
-    public void Render(in RenderingData data)
+    public void Render(in RenderingData data, in CullingData cullingData)
     {
-        //TODO: Implement sections and call those instead
         foreach (var obj in m_objects)
-            obj.DrawUpdate(data);
+            obj.DrawUpdate(data, cullingData);
     }
 
     internal void Destroy()

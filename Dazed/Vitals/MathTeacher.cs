@@ -13,6 +13,8 @@ public static class MathTeacher
     public const float RadiansToDegrees = 180 / 3.1415927f;
     public const float DegreesToRadians = 3.1415927f / 180;
 
+    public static Matrix4x4 Identity { get; } = Matrix4x4.Identity;
+
     /// <summary>
     /// Returns the equivalent of the base Quaternion into a Vector3 in degrees.
     /// </summary>

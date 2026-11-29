@@ -1,4 +1,3 @@
-using Dazed.Vitals.AssetReference;
 using Dazed.Vitals.Rendering;
 
 namespace Dazed.Vitals.Paisaje;
@@ -11,8 +10,15 @@ public class Gemet : PaisajeObject, IGeometry
     public GemetRenderer Renderer => m_renderer;
     private GemetRenderer m_renderer = null!;
 
-    public void AssignData(string pathToMaterialData, Half[] verts, Half[] texCoords, ushort[] indices)
+    public ushort SectionID { get; private set;}
+
+    public void AssignData(string pathToMaterialData, Half[] verts, Half[] texCoords, ushort[] indices, ushort sectionID)
     {
         m_renderer = new(pathToMaterialData, verts, texCoords, indices);
+        SectionID = sectionID;
+    }
+    public override void DrawUpdate(in RenderingData data, in CullingData cullingData)
+    {
+        IGeometry.Draw(Renderer, SectionID, data, cullingData);
     }
 }

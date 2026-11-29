@@ -19,7 +19,7 @@ namespace Dazed.Vitals.Paisaje
             if (data.Geometry != null)
             {
                 var value = data.Geometry.Value;
-                ((IGeometry)(rawObj)).AssignData(value.MaterialDataPath, value.VertexData, value.TextureCoordinates, value.Indices);
+                ((IGeometry)(rawObj)).AssignData(value.MaterialDataPath, value.VertexData, value.TextureCoordinates, value.Indices, value.SectionID);
             }
             ((PaisajeObject)rawObj).InterpretData(data.Dynamic.Value);
             ((PaisajeObject)rawObj).OnCreation();
@@ -28,7 +28,7 @@ namespace Dazed.Vitals.Paisaje
         }
 
         protected virtual void OnCreation(){}
-        public virtual void DrawUpdate(in RenderingData data){}
+        public virtual void DrawUpdate(in RenderingData data, in CullingData cullingData){}
 
         private void InterpretData(SerializedDynamic data)
         {
@@ -45,7 +45,7 @@ namespace Dazed.Vitals.Paisaje
             FieldInfo? fieldInfo = GetType().GetField(dataField, BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Public);
             if (fieldInfo == null)
             {
-                if (DebugState.DebugMedium) Scriptorium.Message($"Field <{dataField}> not found, might have been deleted or renamed");
+                if (DebugState.DebugMedium) Scriptorium.Message($"Field <{dataField}> not found, might have been deleted or renamed", DazedInstance.LoggingDomain);
                 return;
             }
             fieldInfo.SetValue(this, o);
@@ -56,7 +56,7 @@ namespace Dazed.Vitals.Paisaje
             MethodInfo? methodInfo = GetType().GetMethod(dataField, BindingFlags.SetProperty | BindingFlags.Instance | BindingFlags.Public);
             if (methodInfo == null)
             {
-                if (DebugState.DebugMedium) Scriptorium.Warn($"There is no set method with name <{dataField}>, it might have been deleted or renamed.");
+                if (DebugState.DebugMedium) Scriptorium.Warn($"There is no set method with name <{dataField}>, it might have been deleted or renamed.", DazedInstance.LoggingDomain);
                 return;
             }
             methodInfo.Invoke(this, [o]);
