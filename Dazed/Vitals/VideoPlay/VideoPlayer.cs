@@ -1,4 +1,5 @@
-﻿using Dazed.Vitals.Rendering;
+﻿using Dazed.Vitals.Enforcer;
+using Dazed.Vitals.Rendering;
 using Emgu.CV;
 using Emgu.CV.CvEnum;
 using OpenTK.Graphics.OpenGL;
@@ -31,11 +32,14 @@ namespace Dazed.Vitals.VideoPlay
         public override RenderingPass RenderPass => RenderingPass.userInterface;
         public bool IsVisible { get; set; } = true;
 
+        private readonly ContractHolder ContractHolder;
+
         public event Action? VideoEndReached;
 
         private FullscreenRenderer _videoPlayerRenderer;
         public VideoPlayer(string path, bool autoStart = false, bool loops = false)
         {
+            ContractHolder = new([new(Dispose, ContractInfo.QuitInfo)]);
             m_path = path;
             Loops = loops;
             if (autoStart)
@@ -66,17 +70,12 @@ namespace Dazed.Vitals.VideoPlay
 
             m_capture.ImageGrabbed += ImageGrabbed;
             Artist.OnWidowResize += WidthHeightSetUp;
-            Phone.SubscribeToApplicationQuit(OnQuit);
+            // Phone.SubscribeToApplicationQuit(OnQuit);
             m_capture.Start();
             m_audio.Start();
             WidthHeightSetUp();
         }
 
-        private void OnQuit()
-        {
-            m_audio.Dispose();
-            Phone.UnSubscribeToApplicationQuit(OnQuit);
-        }
         private void ImageGrabbed(object? sender, EventArgs e)
         {
             var mat = new Mat();
@@ -93,8 +92,10 @@ namespace Dazed.Vitals.VideoPlay
             base.Dispose();
             m_capture.Stop();
             m_capture.Dispose();
+            m_audio.Dispose();
             Artist.OnWidowResize -= WidthHeightSetUp;
             m_handler.Dispose();
+            ContractHolder.Dispose();
         }
 
         public void WidthHeightSetUp()

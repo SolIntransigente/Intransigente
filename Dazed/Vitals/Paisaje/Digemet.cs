@@ -44,7 +44,10 @@ public abstract class Digemet : PaisajeObject, IDynamic, IGeometry
         m_renderer = new(pathToMaterialData, newVerts, texCoords, indices);
         m_transform = new () {Position = center};
         m_exists = true;
+        AfterCreation();
     }
+
+    protected virtual void AfterCreation(){}
 
     public override void DrawUpdate(in RenderingData data, in CullingData cullingData)
     {

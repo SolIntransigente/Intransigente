@@ -23,11 +23,12 @@ namespace Dazed.Vitals.Paisaje
             }
             ((PaisajeObject)rawObj).InterpretData(data.Dynamic.Value);
             ((PaisajeObject)rawObj).OnCreation();
-            Phone.SubscribeToApplicationQuit(((IDynamic)rawObj).Destroy);
+            ((PaisajeObject)rawObj).AfterCreation();
             return (PaisajeObject)rawObj;
         }
 
-        protected virtual void OnCreation(){}
+        internal virtual void OnCreation(){}
+        protected virtual void AfterCreation(){}
         public virtual void DrawUpdate(in RenderingData data, in CullingData cullingData){}
 
         private void InterpretData(SerializedDynamic data)

@@ -18,7 +18,7 @@ namespace Intransigente
         private AssetPath Mesh;
         public override string ObjectSharedName => PlayerEntityName;
 
-        protected override void OnCreation()
+        protected override void AfterCreation()
         {
             ExposedData.RetrieveAll(GetType(), this);            
         }

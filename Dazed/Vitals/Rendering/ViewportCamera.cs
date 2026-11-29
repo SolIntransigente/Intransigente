@@ -1,4 +1,5 @@
 ﻿using System.Numerics;
+using Dazed.Vitals.Enforcer;
 
 namespace Dazed.Vitals.Rendering
 {
@@ -7,6 +8,7 @@ namespace Dazed.Vitals.Rendering
         private static bool _mainCameraDisposed;
         public static ViewportCamera MainCamera { get; private set; }
         public bool IsMainCamera { get; private set; }
+        private ContractHolder m_contractHolder;
         public float FieldOfView
         {
             get => _fov;
@@ -67,7 +69,8 @@ namespace Dazed.Vitals.Rendering
                 Artist.AssignSecondaryCamera(this);
             Transform.TransformationChange += ReloadView;
             ReloadView(default);
-            Phone.SubscribeToApplicationQuit(Dispose);
+            m_contractHolder = new([new(Dispose, ContractInfo.QuitInfo)]);
+            // Phone.SubscribeToApplicationQuit(Dispose);
         }
 
         private void ReloadView(Matrix4x4 obj)
@@ -104,7 +107,8 @@ namespace Dazed.Vitals.Rendering
                 Artist.RemoveSecondaryCamera();
             Transform.TransformationChange -= ReloadView;
             Artist.OnWidowResize -= ReloadProjection;
-            Phone.UnSubscribeToApplicationQuit(Dispose);
+            m_contractHolder.Dispose();
+            // Phone.UnSubscribeToApplicationQuit(Dispose);
             GC.SuppressFinalize(this);
         }
     }

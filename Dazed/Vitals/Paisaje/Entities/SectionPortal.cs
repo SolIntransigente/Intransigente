@@ -16,7 +16,7 @@ public class SectionPortal : Digemet, ICullableObject
     
     public bool IsInFrustum(Frustum frustum) => !Exists && IsEnabled && _boundingBox!.IsInFrustum(frustum);
 
-    protected override void OnCreation()
+    protected override void AfterCreation()
     {
         _boundingBox = new BoundingBox(Transformation, min, max);
     }

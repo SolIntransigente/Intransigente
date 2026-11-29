@@ -2,6 +2,7 @@
 using System.Diagnostics;
 using Dazed.Vitals.AssetReference;
 using Dazed.Vitals.Audio;
+using Dazed.Vitals.Enforcer;
 using Dazed.Vitals.Rendering;
 using OpenTK.Windowing.Common;
 using OpenTK.Windowing.Desktop;
@@ -19,6 +20,7 @@ namespace Dazed.Vitals
 
         public static bool HasQuit { get; private set; }
         internal static LoggingDomain LoggingDomain { get; } = new("Runtime", "SIN");
+        internal static EventContractor EventContractor;
 
         private static SplashScreen SplashScreen = null!;
 
@@ -31,6 +33,7 @@ namespace Dazed.Vitals
             AlwaysOnTop = false;
             IsContextRuntime = true;
 
+            EventContractor = new();
             SplashScreen = new();
             SplashScreen.OnEndReached += EndSplashScreen;
         }
@@ -56,7 +59,9 @@ namespace Dazed.Vitals
 
         protected override void OnClosing(CancelEventArgs e)
         {
-            Phone.Quit();
+            EventContractor.EngineContractsEnabled = true;
+            EventContractor.CallContracts(ContractInfo.QuitInfo);
+            // Phone.Quit();
             HasQuit = true;
             LastUpdateCall.Stop();
             OmniSonus.Terminate();
@@ -101,7 +106,9 @@ namespace Dazed.Vitals
                         break;
                 }
             }
-            Phone.Update();
+            EventContractor.EngineContractsEnabled = true;
+            EventContractor.CallContracts(ContractInfo.UpdateInfo);
+            // Phone.Update();
             LastUpdateCall.Restart();
         }
         protected override void OnRenderFrame(FrameEventArgs args)
@@ -109,7 +116,9 @@ namespace Dazed.Vitals
             base.OnRenderFrame(args);
             if (HasQuit)
                 return;
-            Phone.Draw();
+            EventContractor.EngineContractsEnabled = true;
+            // EventContractor.CallContracts(ContractInfo.DrawInfo);
+            // Phone.Draw();
             Artist.DrawFrame(args);
             SwapBuffers();
         }
