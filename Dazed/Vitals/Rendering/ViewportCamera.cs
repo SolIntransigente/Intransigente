@@ -3,11 +3,12 @@ using Dazed.Vitals.Enforcer;
 
 namespace Dazed.Vitals.Rendering
 {
-    public class ViewportCamera : IDisposable
+    /// <summary>
+    /// The game camera that will render to the full window's viewport.
+    /// There can only be one main camera at a time, and that camera never stops existing.
+    /// </summary>
+    public class ViewportCamera
     {
-        private static bool _mainCameraDisposed;
-        public static ViewportCamera MainCamera { get; private set; }
-        public bool IsMainCamera { get; private set; }
         private ContractHolder m_contractHolder;
         public float FieldOfView
         {
@@ -49,7 +50,7 @@ namespace Dazed.Vitals.Rendering
         
         public Frustum ViewFrustum { get; private set; }
 
-        public Vector3 Forward => -Transform.Forward;
+        public Vector3 Forward => Transform.Forward;
 
         public ViewportCamera(float fovInDegrees)
         {
@@ -58,24 +59,14 @@ namespace Dazed.Vitals.Rendering
             _nearClipPlane = 0.3f;
             _farClipPlane = 100f;
             ReloadProjection();
-            Artist.OnWidowResize += ReloadProjection;
-            if (MainCamera == null || _mainCameraDisposed)
-            {
-                MainCamera = this;
-                IsMainCamera = true;
-                _mainCameraDisposed = false;
-            }
-            else
-                Artist.AssignSecondaryCamera(this);
             Transform.TransformationChange += ReloadView;
             ReloadView(default);
-            m_contractHolder = new([new(Dispose, ContractInfo.QuitInfo)]);
-            // Phone.SubscribeToApplicationQuit(Dispose);
+            m_contractHolder = new([new(Destroy, ContractInfo.QuitInfo), new(ReloadProjection, Artist.ResizedContract)]);
         }
 
         private void ReloadView(Matrix4x4 obj)
         {
-            _viewMatrix = Matrix4x4.CreateLookAt(Transform.Position, (Transform.Position - Transform.Forward), Transform.Up);
+            _viewMatrix = Matrix4x4.CreateLookAt(Transform.Position, (Transform.Position + Transform.Forward), Transform.Up);
             RecalculateViewFrustum();
         }
 
@@ -95,21 +86,11 @@ namespace Dazed.Vitals.Rendering
             Transform.Position += Vector3.Normalize(normalizedMovement) * factor;
         }
 
-        public void Dispose()
+        internal void Destroy()
         {
-            if (IsMainCamera)
-            {
-                if(DebugState.DebugMedium)
-                    Scriptorium.Warn("Main camera disposed", DazedInstance.LoggingDomain);
-                _mainCameraDisposed = true;
-            }
-            else
-                Artist.RemoveSecondaryCamera();
+            Artist.RemoveSecondaryCamera();
             Transform.TransformationChange -= ReloadView;
-            Artist.OnWidowResize -= ReloadProjection;
             m_contractHolder.Dispose();
-            // Phone.UnSubscribeToApplicationQuit(Dispose);
-            GC.SuppressFinalize(this);
         }
     }
 }

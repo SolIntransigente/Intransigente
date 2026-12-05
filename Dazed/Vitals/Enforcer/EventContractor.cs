@@ -9,7 +9,7 @@ public sealed class EventContractor
     /// <summary>
     /// Exists only to prevent dumb behaviors from executing engine contracts, not really for security or similar 
     /// </summary>
-    internal bool EngineContractsEnabled = false;
+    internal bool AllowNextEngineContract = false;
 
     internal void CreateContract(ContractHolder contractHolder)
     {
@@ -19,7 +19,7 @@ public sealed class EventContractor
             {
                 list.Add(contractHolder);
                 AvailableContracts[con.Info] = list;
-                return;
+                continue;
             }
             AvailableContracts.Add(con.Info, [contractHolder]);
         }
@@ -31,15 +31,15 @@ public sealed class EventContractor
     /// <param name="info">The contract to call</param>
     public void CallContracts(ContractInfo info)
     {
-        if (info.EngineContract && !EngineContractsEnabled)
+        if (info.EngineContract && !AllowNextEngineContract)
         {
             if (DebugState.DebugMedium) Scriptorium.Warn("An engine contract is trying to be ran whilst these are not enabled by the engine", logDom);
             return;
         }
-        EngineContractsEnabled = false;
+        AllowNextEngineContract = false;
         if (!AvailableContracts.TryGetValue(info, out var list))
         {
-            if (DebugState.DebugMedium) Scriptorium.Warn(string.Format("No contract has yet been subscribed to info: {0}", info.MethodName), logDom);
+            if (!info.EngineContract && DebugState.DebugMedium) Scriptorium.Warn(string.Format("No contract has yet been subscribed to info: {0}", info.MethodName), logDom);
             return;
         }
         for (int i = 0; i < list.Count; i++)

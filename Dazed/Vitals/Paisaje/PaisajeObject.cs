@@ -1,4 +1,5 @@
 ﻿using System.Reflection;
+using Dazed.Vitals.AssetReference;
 using Dazed.Vitals.Rendering;
 
 namespace Dazed.Vitals.Paisaje
@@ -10,18 +11,24 @@ namespace Dazed.Vitals.Paisaje
     {
         internal uint ObjectUniqueIdentifier { get; private set; }
 
-        internal static PaisajeObject ConstructObject(Type type, uint id, SerializedElementData data)
+        internal static PaisajeObject ConstructGeometry(uint id, ushort sectionID, SerializedGeometry geometry)
+        {
+            var rawObj = Activator.CreateInstance<Gemet>();
+            ((PaisajeObject)rawObj).ObjectUniqueIdentifier = id;
+            ((IGeometry)(rawObj)).AssignData(geometry.MaterialDataPath, geometry.VertexData, geometry.TextureCoordinates, geometry.Indices, sectionID);
+            return (PaisajeObject)rawObj;
+        }
+
+        internal static PaisajeObject ConstructDynamic(Type type, uint id, SerializedDynamic dynamic)
         {
             var rawObj = Activator.CreateInstance(type)!;
             ((PaisajeObject)rawObj).ObjectUniqueIdentifier = id;
-            if (data.Dynamic == null)
-                return (PaisajeObject)rawObj;
-            if (data.Geometry != null)
+            if (dynamic.Geometry != null)
             {
-                var value = data.Geometry.Value;
-                ((IGeometry)(rawObj)).AssignData(value.MaterialDataPath, value.VertexData, value.TextureCoordinates, value.Indices, value.SectionID);
+                var value = dynamic.Geometry.Value;
+                ((IGeometry)(rawObj)).AssignData(value.MaterialDataPath, value.VertexData, value.TextureCoordinates, value.Indices, CullingData.EntitySectionID);
             }
-            ((PaisajeObject)rawObj).InterpretData(data.Dynamic.Value);
+            ((PaisajeObject)rawObj).InterpretData(dynamic);
             ((PaisajeObject)rawObj).OnCreation();
             ((PaisajeObject)rawObj).AfterCreation();
             return (PaisajeObject)rawObj;
@@ -49,7 +56,12 @@ namespace Dazed.Vitals.Paisaje
                 if (DebugState.DebugMedium) Scriptorium.Message($"Field <{dataField}> not found, might have been deleted or renamed", DazedInstance.LoggingDomain);
                 return;
             }
-            fieldInfo.SetValue(this, o);
+            if (o.GetType() == typeof(string) && fieldInfo.FieldType == typeof(AssetPath))
+            {
+                fieldInfo.SetValue(this, new AssetPath((string)o));
+                return;
+            }
+            fieldInfo.SetValue(this, Cereal.TryUnSerializeObject(o, fieldInfo.FieldType));
         }
 
         private void InterpretAsParameter(string dataField, object o)

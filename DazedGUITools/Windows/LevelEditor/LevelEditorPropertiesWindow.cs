@@ -75,12 +75,11 @@ internal class LevelEditorPropertiesWindow() : WindowBaseClass("Object Propertie
         if (ImGuiFile.InputFile("Material file", ref m_tempPath))
             if (!sGeom.TrySetMaterial(GeometryRepresentation.GetRelative(m_tempPath), out string message))
                 m_materialSetState = (true, message);
-        Representations.VertexData sVertex = sGeom.VertexAt(LevelEditorContext.SelectedVertexIndex);
         ImGui.Separator();
-        DrawVertexData(sGeom, sVertex);
+        DrawVertexData(sGeom);
     }
 
-    private static void DrawVertexData(IGeometryRepresentation sGeom, VertexData sVertex)
+    private static void DrawVertexData(IGeometryRepresentation sGeom)
     {
         if (ImGui.Button("Swap Z parenting"))
         {

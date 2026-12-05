@@ -35,15 +35,9 @@ public abstract class Entity : PaisajeObject, IDynamic, IEntity
     internal override void OnCreation()
     {
         m_transform = new();
-        var data = Cereal.SafeLoadData<SerializedMaterialData>(PathToMaterialData, out bool successful);
-        if(!successful)
-        {
-            Scriptorium.Error($"Entity <{Identifier}> failed to load its material data, check console for more information.", DazedInstance.LoggingDomain);
-            m_material = Material.MissingMaterial;
-        }
-        else
-            m_material = Material.GetMaterialInstance(data);
+        m_material = Material.GetMaterialInstance(PathToMaterialData);
         m_mesh = Mesh.GetMeshInstance(PathToMesh.AssetRelativePath, m_material);
+        m_mesh.ApplyRelativeToTransform(System.Numerics.Matrix4x4.Identity);
         m_contractHolder = SetContracts();
         m_initialized = true;
     }

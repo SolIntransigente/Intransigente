@@ -296,16 +296,17 @@ namespace DazedGUITools.Windows.LevelEditor
         internal static OpsResultSimple TryProcessPaisaje(string name)
         {
             string fileName = name + CommonPaths.PaisajeExtension;
-            string fileDirectory = Path.Combine(MainWindow.ProjectResourcesFolder, CommonPaths.MapDataFolderName);
+            string fileDirectory = Path.Combine(MainWindow.ProjectResourcesFolder, CommonPaths.PaisajeDataFolderName);
             OpsResultSimple state = Secretary.CreateNewFile(Path.Combine(fileDirectory, fileName));
             if (!state.Successful)
                 return state;
             try
             {
-                var Elements = SerializeAllElements();
-                Elements.ThrowIfUnsuccessful();
+                var geom = SerializeAllGeometry(out int gCount);
+                geom.ThrowIfUnsuccessful();
+                var dynamics = SerializeAllDynamics();
                 PaisajeVariables Variables = SerializeAllVariables();
-                SerializedPaisaje paisaje = new(Elements.Value, Variables);
+                SerializedPaisaje paisaje = new(dynamics.Value, geom.Value, Variables, gCount + dynamics.Value.Length);
                 OpsResultSimple saveOps = Cereal.SaveData(paisaje, fileDirectory, fileName);
                 if (!saveOps)
                     return saveOps;
@@ -323,57 +324,169 @@ namespace DazedGUITools.Windows.LevelEditor
             return new(1, Color.White, null, []);
         }
 
-        private static OpsResult<SerializedElementData[]> SerializeAllElements()
+        private static OpsResult<SerializedSection[]> SerializeAllGeometry(out int count)
         {
+            count = 0;
             if (s_sections.Count == 0)
-                return OpsResult<SerializedElementData[]>.FailedResult("There are no available sections for the paisaje to be saved");
+                return OpsResult<SerializedSection[]>.FailedResult("There are no available sections for the paisaje to be saved");
             if (ObjectCount == 0)
-                return OpsResult<SerializedElementData[]>.FailedResult("There are no objects in the paisaje");
-            List<SerializedElementData> elements = new();
-            // ushort elementsIndex = 0;
+                return OpsResult<SerializedSection[]>.FailedResult("There are no objects in the paisaje");
+            List<SerializedGeometry> elements = [];
 
             List<SerializationGeometryInfo> geometryInfo = [];
-            Dictionary<SerializationGeometryInfo, List<SerializedElementData>> unprocessedGeometryData = [];
+            Dictionary<SerializationGeometryInfo, List<SerializedGeometry>> unprocessedGeometryData = [];
+            Dictionary<SerializationGeometryInfo, int> infoToIndex = [];
 
             //* Accumulates all geometry into groups derived from section and material, so then geometry that shares section and material are turned into a single geometry piece
             for (int i = 0; i < s_sections.Count; i++)
                 for (int g = 0; g < s_sectionGeometry[s_sections[i]].Count; g++)
                 {
                     ushort sectionID = s_sections[i].SectionUniqueID;
-                    SerializedElementData serializedElementData = s_sectionGeometry[s_sections[i]][g].SerializeObject(sectionID);
-                    SerializationGeometryInfo info = new(sectionID, serializedElementData.Geometry!.Value.MaterialDataPath);
-                    if (unprocessedGeometryData.ContainsKey(info))
+                    SerializedGeometry geometry = s_sectionGeometry[s_sections[i]][g].SerializeObject();
+                    SerializationGeometryInfo info = new(sectionID, geometry.MaterialDataPath);
+                    if (unprocessedGeometryData.TryGetValue(info, out List<SerializedGeometry> list))
                     {
-                        var list = unprocessedGeometryData[info];
-                        list.Add(serializedElementData);
+                        list.Add(geometry);
                         unprocessedGeometryData[info] = list;
                         continue;
                     }
                     geometryInfo.Add(info);
-                    unprocessedGeometryData.Add(info, [serializedElementData]);
+                    unprocessedGeometryData.Add(info, [geometry]);
                 }
             //* Process accumulated geometry data
             for (int a = 0 ; a < geometryInfo.Count; a++)
             {
-                List<Half> posData = [];
-                List<Half> texCoordData = [];
-                List<ushort> indexData = [];
+                List<Vector3> vertPosData = [];
+                List<Vector2> texCoordData = [];
+                // List<ushort> indexData = [];
                 var list = unprocessedGeometryData[geometryInfo[a]];
-                ushort indexOffset = 0;
+                // ushort indexOffset = 0;
                 for (int u = 0; u < list.Count; u++)
                 {
-                    SerializedGeometry geo = list[u].Geometry!.Value;
-                    posData.AddRange(geo.VertexData);
-                    texCoordData.AddRange(geo.TextureCoordinates);
-                    indexData.AddRange(ApplyIndexOffset(geo.Indices, indexOffset));
-                    indexOffset += GetIndexOffset(geo.Indices);
+                    vertPosData.AddRange(FromFloatToVec3(list[u].VertexData, list[u].Indices));
+                    texCoordData.AddRange(FromFloatToVec2(list[u].TextureCoordinates, list[u].Indices));
+                    // indexData.AddRange(list[u].Indices);
+                    // indexData.AddRange(ApplyIndexOffset(list[u].Indices, indexOffset));
+                    // indexOffset += GetIndexOffset(list[u].Indices);
                 }
-                elements.Add(new(null, new([.. posData], [.. texCoordData], [.. indexData], geometryInfo[a].MaterialPath, geometryInfo[a].SectionID)));
+                List<Vector3> posDataFinal = [];
+                List<Vector2> texCoordFinal = [];
+                List<ushort> indexDataFinal = [];
+                Dictionary<(Vector3, Vector2), ushort> posToIndex = [];
+                for (int i = 0; i < vertPosData.Count; i++)
+                {
+                    if (posToIndex.TryGetValue((vertPosData[i], texCoordData[i]), out ushort value))
+                    {
+                        indexDataFinal.Add(value);
+                        continue;
+                    }
+                    posToIndex.Add((vertPosData[i], texCoordData[i]), (ushort)posDataFinal.Count);
+                    indexDataFinal.Add((ushort)posDataFinal.Count);
+                    posDataFinal.Add(vertPosData[i]);
+                    texCoordFinal.Add(texCoordData[i]);
+                    // bool foundIndex = false;
+                    // for (int p = 0; p < indexData.Count; p++)
+                    // {
+                    //     if (i == p)
+                    //         continue;
+                    //     if (indexData[i] == indexData[p])
+                    //     {
+                    //         Scriptorium.Warn("Shared index found", logDom);
+                    //         indexDataFinal.Add((ushort)indexData[p]);
+                    //         foundIndex = true;
+                    //     }
+                    // }
+                    // if (foundIndex)
+                    //     continue;
+                    // indexDataFinal.Add((ushort)indexData[i]);
+                    // posDataFinal.Add(vertPosData[indexData[i]]);
+                    // texCoordFinal.Add(texCoordData[indexData[i]]);
+                }
+                // for (int p = 0; p < vertPosData.Count; p++)
+                // {
+                //     bool foundIndex = false;
+                //     for (int f = 0; f < posDataFinal.Count; f++)
+                //     {
+                //         if (posDataFinal[f] == vertPosData[p])
+                //         {
+                //             Scriptorium.Warn("Shared index found", logDom);
+                //             indexDataFinal.Add((ushort)f);
+                //             foundIndex = true;
+                //             break;
+                //         }
+                //     }
+                //     if (foundIndex)
+                //         continue;
+                //     posDataFinal.Add(vertPosData[p]);
+                //     texCoordFinal.Add(texCoordData[p]);
+                //     indexDataFinal.Add((ushort)p);
+                // }
+                infoToIndex.Add(geometryInfo[a], elements.Count);
+                count++;
+                elements.Add(ConstructElement(posDataFinal, texCoordFinal, [.. indexDataFinal], geometryInfo[a].MaterialPath));
             }
-        
+
+            //* Group into sections
+            SerializedSection[] sections = new SerializedSection[AllSections.Count];
+            for (ushort i = 0; i < sections.Length; i++)
+            {
+                List<SerializedGeometry> geom = new();
+                for (ushort g = 0; g < geometryInfo.Count; g++)
+                {
+                    var info = geometryInfo[g];
+                    if (info.SectionID != i)
+                        continue;
+                    geom.Add(elements[infoToIndex[geometryInfo[g]]]);
+                }
+                sections[i] = new(i, [.. geom]);
+            }
+
+            return OpsResult<SerializedSection[]>.SuccessfulResult([.. sections]);
+        }
+
+        private static SerializedGeometry ConstructElement(List<Vector3> posDataFinal, List<Vector2> texCoordFinal, ushort[] indexData, string materialName)
+        {
+            float[] pos = new float[posDataFinal.Count * 3];
+            float[] texCoord = new float[texCoordFinal.Count * 2];
+            for (int i = 0; i < posDataFinal.Count; i++)
+            {
+                pos[i * 3] = posDataFinal[i].X;            
+                pos[(i * 3) + 1] = posDataFinal[i].Y;            
+                pos[(i * 3) + 2] = posDataFinal[i].Z;            
+            }
+            for (int t = 0; t < texCoordFinal.Count; t++)
+            {
+                texCoord[t * 2] = texCoordFinal[t].X;
+                texCoord[(t * 2) + 1] = texCoordFinal[t].Y;
+            }
+            return new (pos, texCoord, indexData, materialName);
+        }
+
+        private static Vector2[] FromFloatToVec2(float[] textureCoordinates, ushort[] index)
+        {
+            Vector2[] array = new Vector2[index.Length];
+            for (int i = 0; i < index.Length; i++)
+                array[i] = new(textureCoordinates[index[i] * 2], textureCoordinates[(index[i] * 2) + 1]);
+            return array;
+        }
+
+        private static Vector3[] FromFloatToVec3(float[] vertexData, ushort[] index)
+        {
+            Vector3[] array = new Vector3[index.Length];
+            for (int i = 0; i < index.Length; i++)
+                array[i] = new(vertexData[index[i] * 3], vertexData[(index[i] * 3) + 1], vertexData[(index[i] * 3) + 2]);
+            return array;
+        }
+
+        private static OpsResult<SerializedDynamic[]> SerializeAllDynamics()
+        {
+            if (ObjectCount == 0)
+                return OpsResult<SerializedDynamic[]>.FailedResult("There are no objects in the paisaje");
+            SerializedDynamic[] elements = new SerializedDynamic[allDynamic.Count];
+
             for (int d = 0; d < allDynamic.Count; d++)
-                elements.Add(allDynamic[d].SerializeObject(CullingData.EntitySectionID));
-            return OpsResult<SerializedElementData[]>.SuccessfulResult([.. elements]);
+                elements[d] = allDynamic[d].SerializeObject();
+            return OpsResult<SerializedDynamic[]>.SuccessfulResult(elements);
         }
 
         private static ushort[] ApplyIndexOffset(ushort[] indices, ushort indexOffset)
@@ -392,21 +505,21 @@ namespace DazedGUITools.Windows.LevelEditor
             return biggest;
         }
 
-        internal static void ConvertVertexData(VertexData[] allVerts, out Half[] vertData, out Half[] texCoords)
+        internal static void ConvertVertexData(VertexData[] allVerts, out float[] vertData, out float[] texCoords)
         {
-            vertData = new Half[allVerts.Length * 3];
-            texCoords = new Half[allVerts.Length * 2];
+            vertData = new float[allVerts.Length * 3];
+            texCoords = new float[allVerts.Length * 2];
             ushort posOffset = 0;
             ushort texCoordOffset = 0;
             for (int i = 0; i < allVerts.Length; i++)
             {
-                vertData[posOffset++] = (Half)allVerts[i].Position.X;
-                vertData[posOffset++] = (Half)allVerts[i].Position.Y;
-                vertData[posOffset++] = (Half)allVerts[i].Position.Z;
+                vertData[posOffset++] = allVerts[i].Position.X;
+                vertData[posOffset++] = allVerts[i].Position.Y;
+                vertData[posOffset++] = allVerts[i].Position.Z;
                 // Texture coordinates:
                 float[] coords = allVerts[i].GetTextureCoordinates();
-                texCoords[texCoordOffset++] = (Half)coords[0];
-                texCoords[texCoordOffset++] = (Half)coords[1];
+                texCoords[texCoordOffset++] = coords[0];
+                texCoords[texCoordOffset++] = coords[1];
             }
         }
 

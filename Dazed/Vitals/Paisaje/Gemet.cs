@@ -12,7 +12,7 @@ public class Gemet : PaisajeObject, IGeometry
 
     public ushort SectionID { get; private set;}
 
-    public void AssignData(string pathToMaterialData, Half[] verts, Half[] texCoords, ushort[] indices, ushort sectionID)
+    public void AssignData(string pathToMaterialData, float[] verts, float[] texCoords, ushort[] indices, ushort sectionID)
     {
         m_renderer = new(pathToMaterialData, verts, texCoords, indices);
         SectionID = sectionID;

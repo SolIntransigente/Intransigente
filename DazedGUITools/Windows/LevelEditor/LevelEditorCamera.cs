@@ -50,15 +50,15 @@ namespace DazedGUITools.Windows.LevelEditor
 
         private static void UpdateWorld()
         {
-            World = Matrix4x4.CreateFromQuaternion(_rotation) * Matrix4x4.CreateTranslation(_position);
-            Forward = World.Forward();
+            World = Matrix4x4.CreateTranslation(_position) * Matrix4x4.CreateFromQuaternion(_rotation);
             Up = World.Up();
-            Right = -World.Right();
+            Forward = World.Forward();
+            Right = World.Right(); 
             UpdateProjection();
             View = Matrix4x4.CreateLookAt(_position, Forward + _position, Up);
         }
 
-        public static void UpdateProjection() => Projection = Matrix4x4.CreatePerspectiveFieldOfView(s_fov, LevelEditorViewport.AspectRatio, s_near, s_far);
+        public static void UpdateProjection() => Projection = Matrix4x4.CreatePerspectiveFieldOfView(s_fov, LevelEditorContext.AspectRatio, s_near, s_far);
 
         public static void SetEulerRotation(Vector3 rotation)
         {
@@ -71,7 +71,7 @@ namespace DazedGUITools.Windows.LevelEditor
 
         internal static void AddPositionRelative(Vector3 value, float factor = 1)
         {
-            Vector3 val = value.X * Right + value.Y * Up + value.Z * Forward;
+            Vector3 val = -value.X * Right + value.Y * Up + value.Z * Forward;
             val = Vector3.Normalize(val);
             Position += val * factor;
         }

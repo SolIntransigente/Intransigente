@@ -21,7 +21,7 @@ namespace DazedGUITools.Windows
             if (ImGui.Button("Search##"+label))
             {
                 result = FileSearching.OpenFileSearch();
-                modified = true;
+                modified = !string.IsNullOrEmpty(result);
             }
             ImGui.SameLine();
             ImGui.InputText(label, ref result, 1024);

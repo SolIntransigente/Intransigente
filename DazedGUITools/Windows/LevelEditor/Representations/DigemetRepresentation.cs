@@ -60,9 +60,9 @@ internal class DigemetRepresentation : GeometryRepresentation, IDynamicRepresent
         base.Draw();
     }
 
-    protected override SerializedDynamic? GetDynamicData()
+    public new SerializedDynamic SerializeObject()
     {
         LevelEditorContext.ConvertDynamicProperties(Properties, out string[] fieldsAndParameters, out object[] values);
-        return new(OfType.Name, fieldsAndParameters, values);
+        return new(Mundo.GetTypeIdentifier(OfType), fieldsAndParameters, values, base.SerializeObject());
     }
 }

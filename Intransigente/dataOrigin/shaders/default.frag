@@ -34,7 +34,7 @@ struct SpotLight {
     lowp vec3 color;
     lowp float intensity;
 };
-#define MAX_LIGHT_COUNT 8
+#define MAX_LIGHT_COUNT 4
 uniform DirLight dirLight;
 
 uniform PointLight pointLights[MAX_LIGHT_COUNT];

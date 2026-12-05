@@ -20,7 +20,6 @@ namespace DazedGUITools.Windows.LevelEditor
             if (ImGui.Button("Reload all geometry data"))
                 ReloadAllGeometry();
             ImGui.Separator();
-            //TODO: Replace with icons
             if (ImGui.Button("View") || pressedNumber == expectedNumber++)
                 LevelEditorContext.SetTool(new ViewLETool());
             if (ImGui.Button("Translate") || pressedNumber == expectedNumber++)

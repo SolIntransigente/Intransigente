@@ -55,9 +55,17 @@ public static class Mundo
 
     internal static Type GetElementType(string identifier) => Elements[identifier];
 
+    public static string GetTypeIdentifier(Type type)
+    {
+        foreach (var k in Elements.Keys)
+            if (Elements[k] == type)
+                return k;
+        throw new ArgumentException("Type value is not a dynamic object", nameof(type));
+    }
+
     internal static void LoadPaisaje(AssetPath paisajeFilePath)
     {
-        m_pInstance = new PaisajeInstance(paisajeFilePath.AssetRelativePath);
+        m_pInstance = new PaisajeInstance(PathUtils.BaseDirectoryCombine(paisajeFilePath.AssetRelativePath));
         Artist.AmbientLightIntensity = Variables!.Value.AmbientLightIntensity;
         Artist.AmbientLightColor = Variables.Value.AmbientLightColor;
     }

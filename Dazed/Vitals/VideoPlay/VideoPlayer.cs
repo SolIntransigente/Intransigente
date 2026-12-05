@@ -36,10 +36,11 @@ namespace Dazed.Vitals.VideoPlay
 
         public event Action? VideoEndReached;
 
+        //TODO: Replace video system with one based on Jpegs
         private FullscreenRenderer _videoPlayerRenderer;
         public VideoPlayer(string path, bool autoStart = false, bool loops = false)
         {
-            ContractHolder = new([new(Dispose, ContractInfo.QuitInfo)]);
+            ContractHolder = new([new(Dispose, ContractInfo.QuitInfo), new(WidthHeightSetUp, Artist.ResizedContract)]);
             m_path = path;
             Loops = loops;
             if (autoStart)
@@ -69,7 +70,7 @@ namespace Dazed.Vitals.VideoPlay
             m_handler = new((int)_frameCount, _height, _width, (int)m_framesPerSecond);
 
             m_capture.ImageGrabbed += ImageGrabbed;
-            Artist.OnWidowResize += WidthHeightSetUp;
+            // Artist.OnWidowResize += WidthHeightSetUp;
             // Phone.SubscribeToApplicationQuit(OnQuit);
             m_capture.Start();
             m_audio.Start();
@@ -93,7 +94,7 @@ namespace Dazed.Vitals.VideoPlay
             m_capture.Stop();
             m_capture.Dispose();
             m_audio.Dispose();
-            Artist.OnWidowResize -= WidthHeightSetUp;
+            // Artist.OnWidowResize -= WidthHeightSetUp;
             m_handler.Dispose();
             ContractHolder.Dispose();
         }

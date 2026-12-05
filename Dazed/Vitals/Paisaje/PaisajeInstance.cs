@@ -1,5 +1,4 @@
-﻿using Dazed.Vitals.Content;
-using Dazed.Vitals.Rendering;
+﻿using Dazed.Vitals.Rendering;
 
 namespace Dazed.Vitals.Paisaje;
 
@@ -15,27 +14,28 @@ public class PaisajeInstance
     
     public PaisajeInstance(string assetAbsolutePath)
     {
-        var sp = Cereal.LoadData<SerializedPaisaje>(assetAbsolutePath);
-        m_objects = new PaisajeObject[sp.Elements.Length];
-        var indicesToDynamics = new List<uint>();
+        var spOperation = Cereal.LoadData<SerializedPaisaje>(assetAbsolutePath);
+        spOperation.ThrowIfUnsuccessful();
+        var sp = spOperation.Value;
+        m_objects = new PaisajeObject[sp.ElementsCount];
+        List<uint> indicesToDynamics = [];
 
         m_vars = sp.PaisajeVariables;
-        for(uint i = 0; i < sp.Elements.Length; i++)
+        uint objIndex = 0;
+        for (ushort i = 0; i < sp.Dynamics.Length; i++)
         {
-            var elementType = GetElementType(sp.Elements[i]);
-            var obj = PaisajeObject.ConstructObject(typeof(PaisajeObject), m_currentIndex++, sp.Elements[i]);
-            m_objects[i] = obj;
-            if (elementType != typeof(Gemet))
-                indicesToDynamics.Add(i);
+            var obj = PaisajeObject.ConstructDynamic(Mundo.GetElementType(sp.Dynamics[i].TypeName), m_currentIndex++, sp.Dynamics[i]);
+            indicesToDynamics.Add(objIndex);
+            m_objects[objIndex++] = obj;
         }
         m_dynamicObjsIndices = [.. indicesToDynamics];
-    }
-
-    private static Type GetElementType(SerializedElementData element)
-    {
-        if (element.Dynamic == null)
-            return typeof(Gemet);
-        return Mundo.GetElementType(element.Dynamic.Value.TypeName);
+        for (ushort s = 0; s < sp.Sections.Length; s++)
+            for (ushort i = 0; i < sp.Sections[s].Geometry.Length; i++)
+            {
+                var geo = sp.Sections[s].Geometry[i];
+                var obj = PaisajeObject.ConstructGeometry(m_currentIndex++, s, geo);
+                m_objects[objIndex++] = obj;
+            }
     }
 
     public void Render(in RenderingData data, in CullingData cullingData)

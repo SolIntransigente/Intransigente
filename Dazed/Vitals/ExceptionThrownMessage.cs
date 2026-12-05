@@ -11,9 +11,9 @@ namespace Dazed.Vitals
     {
         private string _messageContent;
         private GuiText _message;
-        [ExposedField("defaultFont", ".fd (Font data)")]
         private static AssetPath fontAsset;
         private GuiButton _closeGameButton;
+
         public ExceptionThrownMessage(string message) : base(new(), new() { ClientSize = new(640, 480) })
         {
             _messageContent = message;
@@ -22,7 +22,6 @@ namespace Dazed.Vitals
         protected override void OnLoad()
         {
             base.OnLoad();
-            Artist.Initialize();
             Artist.SetResolution(ClientSize.X, ClientSize.Y);
 
             fontAsset = new("defaultFont");

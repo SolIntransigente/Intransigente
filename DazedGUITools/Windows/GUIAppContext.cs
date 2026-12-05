@@ -15,7 +15,6 @@ namespace DazedGUITools.Windows
         /// </summary>
         public static void Initialize()
         {
-            new BinExplorationWindow();
         }
     }
 }

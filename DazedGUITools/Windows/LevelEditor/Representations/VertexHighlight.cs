@@ -47,10 +47,10 @@ internal class VertexHighlight
         if (atPosition != lastPos)
         {
             lastPos = atPosition;
-            lastPosMat = Matrix4x4.CreateTranslation(atPosition);
+            lastPosMat = ScaleMat * Matrix4x4.CreateTranslation(atPosition);
         }
         GL.BindVertexArray(s_vao);
-        s_vertMaterial.SetMatrix4("model", ScaleMat * lastPosMat);
+        s_vertMaterial.SetMatrix4("model", lastPosMat);
         s_vertMaterial.SetMatrix4("view", LevelEditorCamera.View);
         s_vertMaterial.SetMatrix4("projection", LevelEditorCamera.Projection);
         s_vertMaterial.UseMaterial();

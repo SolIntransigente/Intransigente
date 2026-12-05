@@ -1,6 +1,7 @@
 ﻿using Dazed.Vitals;
 using Dazed.Vitals.Rendering;
 using DazedGUITools.Windows;
+using DazedGUITools.Windows.BinExploration;
 using ImGuiNET;
 using OpenTK.Graphics.OpenGL;
 using OpenTK.Mathematics;
@@ -9,6 +10,7 @@ using OpenTK.Windowing.Desktop;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -123,8 +125,7 @@ namespace DazedGUITools
             Height = base.Size.Y;
             Artist.SetResolution(Width, Height);
 
-            UpdateFrequency = CurrentMonitor.CurrentVideoMode.RefreshRate + 5;
-            VSync = VSyncMode.Off;
+            UpdateFrequency = 2048;
         }
 
         protected override void OnRenderFrame(FrameEventArgs e)
@@ -173,7 +174,7 @@ namespace DazedGUITools
                 _projectFolder = _startUpWindow.ResultPath;
                 _startUpWindow = null;
                 Artist.Initialize();
-                GUIAppContext.Initialize();
+                new BinExplorationWindow();
             }
 
             if(QueuedWindows.Count > 0)
@@ -187,7 +188,12 @@ namespace DazedGUITools
             foreach(WindowBaseClass win in ActiveWindows)
             {
                 _isDrawing = true;
+                Stopwatch stopwatch = new();
+                stopwatch.Start();
                 win.CallDraw();
+                stopwatch.Stop();
+                if (stopwatch.Elapsed.TotalMilliseconds > 1000 * 0.001f)
+                    Scriptorium.Warn(String.Format("Windows of title <{0}> took <{1}> to be drawn", win.Title, stopwatch.Elapsed), LoggingDomain);
                 if (win.MarkedForDisposal)
                     disposedWindows.Add(win);
             }

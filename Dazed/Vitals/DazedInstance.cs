@@ -3,6 +3,7 @@ using System.Diagnostics;
 using Dazed.Vitals.AssetReference;
 using Dazed.Vitals.Audio;
 using Dazed.Vitals.Enforcer;
+using Dazed.Vitals.Paisaje;
 using Dazed.Vitals.Rendering;
 using OpenTK.Windowing.Common;
 using OpenTK.Windowing.Desktop;
@@ -32,10 +33,7 @@ namespace Dazed.Vitals
             ClientSize = MaximumSize.Value;
             AlwaysOnTop = false;
             IsContextRuntime = true;
-
             EventContractor = new();
-            SplashScreen = new();
-            SplashScreen.OnEndReached += EndSplashScreen;
         }
 
         protected override void OnLoad()
@@ -45,21 +43,25 @@ namespace Dazed.Vitals
             Artist.Initialize();
             Artist.SetResolution(ClientSize.X, ClientSize.Y);
             
-            UpdateFrequency = 60;
-            // VSync = VSyncMode.Off;
+            //? Why such a high number? because if it is lower or equivalent to the screen frequency then the game stutters randomly
+            UpdateFrequency = 2048;
 
-            SplashScreen.Start();
+            // SplashScreen = new();
+            // SplashScreen.OnEndReached += EndSplashScreen;
+            // SplashScreen.Start();
+            EndSplashScreen();
         }
 
         private void EndSplashScreen()
         {
-            SplashScreen.OnEndReached -= EndSplashScreen;
+            // SplashScreen.OnEndReached -= EndSplashScreen;
             //TODO: Load main menu / start of game
+            Mundo.LoadPaisaje(new(Path.Combine([CommonPaths.RelativePaisajesFolder, "testName" + CommonPaths.PaisajeExtension])));
         }
 
         protected override void OnClosing(CancelEventArgs e)
         {
-            EventContractor.EngineContractsEnabled = true;
+            EventContractor.AllowNextEngineContract = true;
             EventContractor.CallContracts(ContractInfo.QuitInfo);
             // Phone.Quit();
             HasQuit = true;
@@ -92,7 +94,7 @@ namespace Dazed.Vitals
             }
 #else
             if (_reloadShadersCombo.FirstHoldSecondPressed())
-                Artist.TriggerAllShadersReload();
+                RuntimeArtist.TriggerAllShadersReload();
 #endif
             if (Input.KeyJustPressed(Keys.F11))
             {
@@ -106,7 +108,7 @@ namespace Dazed.Vitals
                         break;
                 }
             }
-            EventContractor.EngineContractsEnabled = true;
+            EventContractor.AllowNextEngineContract = true;
             EventContractor.CallContracts(ContractInfo.UpdateInfo);
             // Phone.Update();
             LastUpdateCall.Restart();
@@ -116,7 +118,7 @@ namespace Dazed.Vitals
             base.OnRenderFrame(args);
             if (HasQuit)
                 return;
-            EventContractor.EngineContractsEnabled = true;
+            EventContractor.AllowNextEngineContract = true;
             // EventContractor.CallContracts(ContractInfo.DrawInfo);
             // Phone.Draw();
             Artist.DrawFrame(args);

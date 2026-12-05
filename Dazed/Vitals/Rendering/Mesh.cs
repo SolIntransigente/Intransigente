@@ -1,6 +1,6 @@
 ﻿using Dazed.Vitals.Content;
 using Assimp;
-using Matrix4x4 = System.Numerics.Matrix4x4;
+using SNMatrix4x4 = System.Numerics.Matrix4x4;
 
 namespace Dazed.Vitals.Rendering
 {
@@ -14,10 +14,10 @@ namespace Dazed.Vitals.Rendering
         private readonly uint _vertexCount;
         public uint VertexCount => _vertexCount;
 
-        private Matrix4x4 _world;
+        private SNMatrix4x4 _world = MathTeacher.Identity;
 
         private static readonly Dictionary<string, Mesh> AllMeshInstance = [];
-        public void ApplyRelativeToTransform(Matrix4x4 world) => _world = world;
+        public void ApplyRelativeToTransform(SNMatrix4x4 world) => _world = world;
 
         public void AllowForRendering(bool value) => _allowRendering = value; 
 
@@ -35,8 +35,14 @@ namespace Dazed.Vitals.Rendering
 
         public override void Render(in RenderingData data)
         {
+            if (_meshParts == null)
+            {
+                if (DebugState.DebugMedium) Scriptorium.Warn("Mesh parts are null for a mesh", DazedInstance.LoggingDomain);
+                return;
+            }
             foreach (MeshPart part in _meshParts)
             {
+                //? Could make parts reference the mesh parent class, so the _world matrix doesn't get dispersed
                 part.m_worldMatrix = _world;
                 part.Render(data);
             }

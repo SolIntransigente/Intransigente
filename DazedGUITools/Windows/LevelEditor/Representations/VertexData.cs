@@ -103,23 +103,11 @@ namespace DazedGUITools.Windows.LevelEditor.Representations
         {
             float[] texCoordinates = new float[2];
             Vector3 pos = Position;
-            // var pX = pos.X - Center.X;
-            // var pY = pos.Y - Center.Y;
-            // var pZ = pos.Z - Center.Z;
-            // if (!MathTeacher.Within(-1, pX, 1))
-            //     pX -= pX.GetNextBiggerRoundedNumber();
-            // if (!MathTeacher.Within(-1, pZ, 1))
-            //     pZ -= pZ.GetNextBiggerRoundedNumber();
-            // var lY = MathF.Asin(pZ);
-            // var lX = MathF.Acos(pZ);
-
-            // var y = float.Lerp(pos.Y, pos.Z, lY);
-            // var x = float.Lerp(pos.X, pos.Z, lX);
 
             float texCoordX = m_useZtoX ? pos.Z : -pos.X;
             float texCoordY = m_useZtoY ? pos.Z : pos.Y;
             texCoordinates[0] = texCoordX * (m_flipX ? -1 : 1);
-            texCoordinates[1] = texCoordY * (m_flipY ? -1 : 1);
+            texCoordinates[1] = -texCoordY * (m_flipY ? -1 : 1);
             return texCoordinates;
         }
 

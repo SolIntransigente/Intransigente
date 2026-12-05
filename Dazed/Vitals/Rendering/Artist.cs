@@ -4,6 +4,7 @@ using Dazed.Vitals.Rendering.RenderDebug;
 using Dazed.Vitals.AssetReference;
 using System.Numerics;
 using Dazed.Vitals.Paisaje;
+using Dazed.Vitals.Enforcer;
 
 namespace Dazed.Vitals.Rendering
 {
@@ -12,6 +13,9 @@ namespace Dazed.Vitals.Rendering
         static int _fbo;
         static int _rbo;
         static int _frameBufferTexture;
+
+        public static ViewportCamera MainCamera { get; private set; }
+        public static ViewportCamera? SecondaryCamera { get; private set; }
 
         private static FullscreenRenderer _fullscreenRender = null!;
 
@@ -61,14 +65,11 @@ namespace Dazed.Vitals.Rendering
         private static float _viewportX, _viewportY;
         private static int _viewportWidth, _viewportHeight;
 
-        public static event Action OnWidowResize = null!;
+        public static readonly ContractInfo ResizedContract = new("windowResize", true);
 
-        private const short RenderElementsLimit = 4096;
-        private static readonly Renderable?[] AllRender = new Renderable?[RenderElementsLimit];
-        private static readonly RenderingPass[] RenderPasses = new RenderingPass[RenderElementsLimit];
-
-        private static ViewportCamera? _secondaryCamera;
-
+        private const short RenderElementsLimit = 2048;
+        private static Renderable?[] AllRender;
+        private static RenderingPass[] RenderPasses;
         private static readonly List<TemporalRenderable> TemporalRenderables = new();
         
         private static readonly List<short> GeometryFirst = new();
@@ -76,15 +77,15 @@ namespace Dazed.Vitals.Rendering
         private static readonly List<short> Gui = new();
         private static bool _modifiedRendered = true;
 
-        private const byte MaximumRenderedLights = 8;
-        private const short MaximumLightInstances = 1024;
+        private const byte MaximumRenderedLights = 4;
+        private const short MaximumLightInstances = 512;
 
         private static readonly Light[] RenderedLights = new Light[MaximumRenderedLights];
         private static readonly LightCategory?[] LightCategories = new LightCategory?[MaximumRenderedLights];
-        private static readonly Dictionary<LightCategory, byte> LightCounts = new(MaximumRenderedLights);
+        private static readonly Dictionary<LightCategory, byte> LightCounts = new();
 
-        private static readonly List<Light> LightInstances = new(MaximumLightInstances);
-        private static readonly List<Material> LitMaterials = new(1024);
+        private static readonly List<Light> LightInstances = new();
+        private static readonly List<Material> LitMaterials = new();
 
         private static byte CurrentPointLightCount, CurrentSpotLightCount;
 
@@ -95,6 +96,8 @@ namespace Dazed.Vitals.Rendering
         private const string PointLightStructName = "pointLights";
         private const string SpotLightStructName = "spotLights";
         private const string DirectionalLightStructName = "dirLight";
+
+        internal static readonly LoggingDomain logDom = new("Rendering", "SIN");
 
         internal static float AmbientLightIntensity
         {
@@ -146,7 +149,8 @@ namespace Dazed.Vitals.Rendering
                 _viewportY = (Height - _viewportHeight) / 2f;
                 _viewportX = 0;
             }
-            OnWidowResize?.Invoke();
+            DazedInstance.EventContractor.CallContracts(ResizedContract);
+            // OnWidowResize?.Invoke();
         }
         private static void RefreshRenderingInfo()
         {
@@ -176,7 +180,13 @@ namespace Dazed.Vitals.Rendering
             MissingTexture = Texture2D.GetTextureInstance(CommonPaths.MissingTexturePath);
             if (!DazedInstance.IsContextRuntime)
                 return;
+            Material.CreateMissingMaterial(Shader.GetNewShaderInstance("default"), MissingTexture);
+            AllRender = new Renderable?[RenderElementsLimit];
+            RenderPasses = new RenderingPass[RenderElementsLimit];
+
             ExposedData.RetrieveAll(typeof(Artist), null);
+
+            MainCamera = new(90);
 
             var baseParams = Light.BaseParameters;
             string[] pointParams = [.. Light.BaseParameters, .. PointLight.Parameters];
@@ -213,11 +223,6 @@ namespace Dazed.Vitals.Rendering
                 parameters[i] = light + allParams[i];
             return parameters;
         }
-
-        //internal static void Initialize()
-        //{
-            
-        //}
 
         private static void SetUpFrameBuffer()
         {
@@ -277,24 +282,24 @@ namespace Dazed.Vitals.Rendering
 
         internal static void AssignSecondaryCamera(ViewportCamera viewportCamera)
         {
-            if (_secondaryCamera != null)
+            if (SecondaryCamera != null)
             {
                 if(DebugState.DebugMedium)
                     Scriptorium.Warn("A secondary camera is already assigned and yet another one is trying to replace it.", DazedInstance.LoggingDomain);
                 return;
             }
-            _secondaryCamera = viewportCamera;
+            SecondaryCamera = viewportCamera;
         }
 
         internal static void RemoveSecondaryCamera()
         {
-            if (_secondaryCamera == null)
+            if (SecondaryCamera == null)
             {
                 if(DebugState.DebugMedium)
                     Scriptorium.Warn("A path of execution is trying to remove a secondary camera when it is not yet assigned.", DazedInstance.LoggingDomain);
                 return;
             }
-            _secondaryCamera = null;
+            SecondaryCamera = null;
         }
 
         internal static void DrawFrame(FrameEventArgs args)
@@ -337,7 +342,7 @@ namespace Dazed.Vitals.Rendering
                     RenderedLights[L].SetValuesTo(LitMaterials[i], GetSentParameters(LightCategories[L]!.Value));
                 }
             }
-            if (ViewportCamera.MainCamera == null)
+            if (MainCamera == null)
             {
                 GL.ClearColor(Color.Black);
                 GL.Clear(ClearBufferMask.ColorBufferBit);
@@ -350,7 +355,7 @@ namespace Dazed.Vitals.Rendering
             GL.Enable(EnableCap.CullFace);
 
             RenderingData data;
-            data = new(ViewportCamera.MainCamera.Projection, ViewportCamera.MainCamera.View, ViewportCamera.MainCamera.Transform.Position, ViewportCamera.MainCamera.ViewFrustum);
+            data = new(MainCamera.Projection, MainCamera.View, MainCamera.Transform.Position, MainCamera.ViewFrustum);
             GL.Clear(ClearBufferMask.DepthBufferBit);
             Mundo.DrawPaisaje(data);
             RenderPass(RenderingPass.geometryFirst, data);
@@ -364,9 +369,9 @@ namespace Dazed.Vitals.Rendering
             }
 
             //Secondary Camera (if available)
-            if (_secondaryCamera != null)
+            if (SecondaryCamera != null)
             {
-                data = new(_secondaryCamera.Projection, _secondaryCamera.View, _secondaryCamera.Transform.Position, _secondaryCamera.ViewFrustum);
+                data = new(SecondaryCamera.Projection, SecondaryCamera.View, SecondaryCamera.Transform.Position, SecondaryCamera.ViewFrustum);
                 GL.Clear(ClearBufferMask.DepthBufferBit);
                 RenderPass(RenderingPass.geometrySecond, data);
             }
@@ -391,7 +396,7 @@ namespace Dazed.Vitals.Rendering
             {
                 if (LightInstances[i] == null)
                     continue;
-                var weight = LightInstances[i].ProcessLightWeight(ViewportCamera.MainCamera);
+                var weight = LightInstances[i].ProcessLightWeight(MainCamera);
                 if (currentCount < MaximumRenderedLights)
                 {
                     weights[currentCount] = weight;
@@ -409,11 +414,11 @@ namespace Dazed.Vitals.Rendering
             }
             for(byte c = 0; c < MaximumRenderedLights; c++)
             {
-                LightCategories[c] = indexes[c].HasValue ? LightInstances[indexes[c].Value].Category : null;
+                LightCategories[c] = indexes[c].HasValue ? LightInstances[indexes[c]!.Value].Category : null;
                 if (!indexes[c].HasValue)
                     continue;
-                AddCount(LightCategories[c].Value);
-                RenderedLights[c] = LightInstances[indexes[c].Value];
+                AddCount(LightCategories[c]!.Value);
+                RenderedLights[c] = LightInstances[indexes[c]!.Value];
             }
         }
 
@@ -467,8 +472,6 @@ namespace Dazed.Vitals.Rendering
             partMaterial.SetMatrix4("view", data.ViewMatrix);
             partMaterial.SetMatrix4("projection", data.ProjectionMatrix);
             partMaterial.SetMatrix4("model", meshMatrix * meshWorld);
-            //? Could assign object color somewhere else
-            partMaterial.SetVector3("objectColor", new Vector3(1f, 1f, 1f));
 
             partMaterial.SetVector3("ambientColor", AmbientResult);
         }
@@ -478,9 +481,9 @@ namespace Dazed.Vitals.Rendering
             if (partMaterial == null) return;
             partMaterial.SetMatrix4("view", data.ViewMatrix);
             partMaterial.SetMatrix4("projection", data.ProjectionMatrix);
-            partMaterial.SetMatrix4("model", MathTeacher.Identity);
+            partMaterial.SetMatrix4("model", Matrix4x4.Identity);
 
-            partMaterial.SetVector3("ambientColor", AmbientResult);
+            partMaterial.TrySetVector3("ambientColor", AmbientResult);
         }
 
         private static void RenderPass(RenderingPass pass, in RenderingData? data)
@@ -503,7 +506,18 @@ namespace Dazed.Vitals.Rendering
                 Renderable? r = AllRender[index];
                 if (r == null || !r.AllowRendering)
                     continue;
-                r.Render(!pass.HasFlag(RenderingPass.userInterface) ? data!.Value : default);
+                try
+                {
+                    r.Render(!pass.HasFlag(RenderingPass.userInterface) ? data!.Value : default);
+                }
+                catch (Exception ex)
+                {
+                    if (DebugState.DebugFull)
+                    {
+                        Scriptorium.LogException(ex, logDom);
+                        Scriptorium.Error("An error occurred whilst rendering object: " + r.ToString(), logDom);
+                    }
+                }
             }
         }
 
@@ -519,7 +533,6 @@ namespace Dazed.Vitals.Rendering
                     throw new IndexOutOfRangeException($"The maximum amount of light instances was reached <{MaximumLightInstances}>");
                 return;
             }
-            short index = (short)LightInstances.Count;
             LightInstances.Add(instance);
         }
 

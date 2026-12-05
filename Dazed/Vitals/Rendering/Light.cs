@@ -9,6 +9,7 @@ namespace Dazed.Vitals.Rendering
         public float Intensity { get; set; }
         public Color Color { get; set; }
         internal static readonly string[] BaseParameters = ["color", "intensity"];
+        private bool m_disposed;
 
         internal virtual void SetValuesTo(Material material, LightParameters parameters)
         {
@@ -23,6 +24,14 @@ namespace Dazed.Vitals.Rendering
             Intensity = intensity;
             Color = color;
             Artist.RegisterNewLight(this);
+        }
+
+        public void Dispose()
+        {
+            if (m_disposed)
+                return;
+            m_disposed = true;
+            Artist.RemoveLightInstance(this);
         }
     }
 }

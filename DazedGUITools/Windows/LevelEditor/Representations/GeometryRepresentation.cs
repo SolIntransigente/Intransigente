@@ -250,7 +250,7 @@ namespace DazedGUITools.Windows.LevelEditor.Representations
         internal void Draw()
         {
             GL.BindVertexArray(_vertexArrayObject);
-            //Setting "model" value, as most shaders would actually implement it
+            //Setting "model" value to identity, as most shaders would actually implement it
             GeometryMaterial.TrySetMatrix4("model", Matrix4x4.Identity);
             GeometryMaterial.SetMatrix4("projection", LevelEditorCamera.Projection);
             GeometryMaterial.SetMatrix4("view", LevelEditorCamera.View);
@@ -336,8 +336,8 @@ namespace DazedGUITools.Windows.LevelEditor.Representations
                 message = $"File is not material, or does not have the appropriate extension '{CommonPaths.MaterialExtension}'";
                 return false;
             }
-            var data = Cereal.SafeLoadData<SerializedMaterialData>(path, out bool successful);
-            if (!successful) 
+            var data = Cereal.LoadData<SerializedMaterialData>(path);
+            if (!data.Successful) 
             {
                 message = "File failed at being deserialized";
                 return false;
@@ -345,7 +345,7 @@ namespace DazedGUITools.Windows.LevelEditor.Representations
             try 
             { 
                 Material.TryRemoveInstance(GeometryMaterial);
-                var matInstance = Material.GetMaterialInstance(data);
+                var matInstance = Material.GetMaterialInstance(data.Value);
                 GeometryMaterial = matInstance;
             }
             catch (Exception ex) 
@@ -397,10 +397,10 @@ namespace DazedGUITools.Windows.LevelEditor.Representations
 
         protected virtual SerializedDynamic? GetDynamicData() => null; 
 
-        public SerializedElementData SerializeObject(ushort sectionID)
+        public SerializedGeometry SerializeObject()
         {
-            LevelEditorContext.ConvertVertexData(m_vertData, out Half[] vertData, out Half[] texCoords);
-            return new(GetDynamicData(), new(vertData, texCoords, m_indices, MaterialPath, sectionID));
+            LevelEditorContext.ConvertVertexData(m_vertData, out float[] vertData, out float[] texCoords);
+            return new(vertData, texCoords, m_indices, MaterialPath);
         }
 
         internal static string GetRelative(string absPath) => Path.GetRelativePath(s_matPath, absPath);

@@ -31,10 +31,9 @@ internal class EntityRepresentation : IDynamicRepresentation
     {
     }
 
-    public SerializedElementData SerializeObject(ushort sectionID)
+    public SerializedDynamic SerializeObject()
     {
         LevelEditorContext.ConvertDynamicProperties(Properties, out string[] fieldsAndParameters, out object[] values);
-        SerializedDynamic data = new(OfType.Name, fieldsAndParameters, values);
-        return new(data, null);
+        return new(Mundo.GetTypeIdentifier(OfType), fieldsAndParameters, values, null);
     }
 }

@@ -1,4 +1,5 @@
 ﻿using Dazed.Vitals.AssetReference;
+using Dazed.Vitals.Enforcer;
 using System.Numerics;
 
 namespace Dazed.Vitals.Rendering.GUI
@@ -37,12 +38,15 @@ namespace Dazed.Vitals.Rendering.GUI
         public override bool AllowRendering => _allowRendering;
         protected bool _allowRendering = true;
 
+        private readonly ContractHolder ContractHolder;
+
         public void CanBeRendered(bool state) => _allowRendering = state;
 
         public GuiElement()
         {
             ReloadWorldMatrix();
-            Artist.OnWidowResize += OnFrameBufferResize;
+            ContractHolder = new([new(OnFrameBufferResize, Artist.ResizedContract)]);
+            // Artist.OnWidowResize += OnFrameBufferResize;
         }
 
         protected virtual void OnFrameBufferResize() 
@@ -53,7 +57,8 @@ namespace Dazed.Vitals.Rendering.GUI
         public override void Dispose()
         {
             base.Dispose();
-            Artist.OnWidowResize -= OnFrameBufferResize;
+            ContractHolder.Dispose();
+            // Artist.OnWidowResize -= OnFrameBufferResize;
         }
 
         public void SetPositionInPixels(int x, int y)

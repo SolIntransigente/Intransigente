@@ -35,11 +35,12 @@ public static class Locals
 	{
 		var path = PathUtils.BaseDirectoryCombine(CommonPaths.MainStringTablePath);
 		var mainTable = Cereal.LoadData<SerializedMainStringTable>(path);
+		mainTable.ThrowIfUnsuccessful();
 
 		var dictionary = new Dictionary<string, int>();
 
-		for (var i = 0; i < mainTable.Identifier.Length; i++)
-			dictionary.Add(mainTable.Identifier[i], i);
+		for (var i = 0; i < mainTable.Value.Identifier.Length; i++)
+			dictionary.Add(mainTable.Value.Identifier[i], i);
 		stringTable = new(dictionary);
 	}
 
@@ -47,9 +48,11 @@ public static class Locals
 	{
 		var stringTablePath = PathUtils.BaseDirectoryCombine(Path.Combine(CommonPaths.LocalizationFolderName, CurrentLanguage.StringTablePath));
 		var stringTable = Cereal.LoadData<SerializedStringTable>(stringTablePath);
-		_stringValues = new string[stringTable.Content.Length];
-		for(int i = 0; i < stringTable.Content.Length; i++)
-			_stringValues[i] = stringTable.Content[i];
+		stringTable.ThrowIfUnsuccessful();
+
+		_stringValues = new string[stringTable.Value.Content.Length];
+		for(int i = 0; i < stringTable.Value.Content.Length; i++)
+			_stringValues[i] = stringTable.Value.Content[i];
 	}
 
 	private static void RetrieveTablesPath(out Dictionary<string, string> languageInfoPaths, out SerializedLanguageInfo[] availableLanguages)
@@ -65,8 +68,8 @@ public static class Locals
 		for (var i = 0; i < filesPaths.Count; i++)
 		{
 			var languageInfo = Cereal.LoadData<SerializedLanguageInfo>(filesPaths[i]);
-			info[i] = languageInfo;
-			langInfoPaths.Add(languageInfo.ShortName, filesPaths[i]);
+			info[i] = languageInfo.Value;
+			langInfoPaths.Add(languageInfo.Value.ShortName, filesPaths[i]);
 		}
 		languageInfoPaths = langInfoPaths;
 		availableLanguages = info;

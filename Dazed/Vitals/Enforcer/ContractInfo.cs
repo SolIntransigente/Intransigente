@@ -1,3 +1,5 @@
+using System.Diagnostics.CodeAnalysis;
+
 namespace Dazed.Vitals.Enforcer;
 
 public readonly struct ContractInfo
@@ -16,7 +18,11 @@ public readonly struct ContractInfo
         EngineContract = engineContract;
     }
 
-    public override int GetHashCode() => MethodName.GetHashCode();
     public static ContractInfo UpdateInfo => new("update", true);
     public static ContractInfo QuitInfo => new("quit", true);
+
+    public override int GetHashCode() => MethodName.GetHashCode();
+    public override bool Equals([NotNullWhen(true)] object? obj) => obj != null && ((ContractInfo)obj).GetHashCode() == GetHashCode();
+    public static bool operator ==(ContractInfo left, ContractInfo right) => left.Equals(right);
+    public static bool operator !=(ContractInfo left, ContractInfo right) => !(left == right);
 }

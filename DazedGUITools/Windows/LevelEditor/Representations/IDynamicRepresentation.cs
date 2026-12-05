@@ -49,6 +49,8 @@ internal interface IDynamicRepresentation : ILESelectableObject
         }
     }
 
+    public SerializedDynamic SerializeObject();
+
     public void Destroy();
     public void Draw();
 }

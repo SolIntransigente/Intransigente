@@ -47,7 +47,13 @@ namespace Dazed.Vitals.Rendering
             return m;
         }
 
-        public static Material GetMaterialInstance(string pathToMaterialData, bool forceNewInstance = false) => GetMaterialInstance(Cereal.LoadData<SerializedMaterialData>(pathToMaterialData), forceNewInstance);
+        public static Material GetMaterialInstance(string pathToMaterialData, bool forceNewInstance = false)
+        {
+            var path = pathToMaterialData.ToLower().Contains(CommonPaths.ResourcesFolderName) ? PathUtils.BaseDirectoryCombine(pathToMaterialData) : Path.Combine([PathUtils.BaseDirectory, CommonPaths.RelativeMaterialsFolder, pathToMaterialData]);
+            var data = Cereal.LoadData<SerializedMaterialData>(path);
+            return data.Successful ? GetMaterialInstance(data.Value, forceNewInstance) : MissingMaterial;
+        }
+
         public static Material GetMaterialInstance(SerializedMaterialData data, bool forceNewInstance = false)
         {
             if (!forceNewInstance)

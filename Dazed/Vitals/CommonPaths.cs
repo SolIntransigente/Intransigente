@@ -9,7 +9,7 @@
         public const string ShadersFolderName = "shaders";
         public const string ResourcesFolderName = "resources";
         public const string FontsFolderName = "fonts";
-        public const string MapDataFolderName = "paisajes";
+        public const string PaisajeDataFolderName = "paisajes";
         public const string ExposedDataFile = ExposedDataFileNoExtension + ".data";
         public const string ExposedDataFileNoExtension = "expDat";
         public const string LogsFolderName = "logs";
@@ -46,7 +46,7 @@
 	    public const string StringTableFileExtension = ".st";
 
         public static string RelativeFontsFolder { get; } = Path.Combine(ResourcesFolderName, FontsFolderName);
-        public static string RelativeMapFolder { get; } = Path.Combine(ResourcesFolderName, MapDataFolderName);
+        public static string RelativePaisajesFolder { get; } = Path.Combine(ResourcesFolderName, PaisajeDataFolderName);
         public static string RelativeMaterialsFolder {get;} = Path.Combine(ResourcesFolderName, MaterialFolderName);
         public static string MissingTexturePath { get; } = Path.Combine(ResourcesFolderName, "missingtexture.jpg");
     }

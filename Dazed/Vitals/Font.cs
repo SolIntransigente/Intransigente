@@ -48,7 +48,9 @@ namespace Dazed.Vitals
         private Font(string fontDataPath)
         {
             //No testing for file existence, as to ensure the game throws an exception in case of the font not existing
-            FontData data = Cereal.LoadData<FontData>(fontDataPath);
+            var operation = Cereal.LoadData<FontData>(fontDataPath);
+            operation.ThrowIfUnsuccessful();
+            var data = operation.Value;
 
             FontTexture = Texture2D.GetTextureInstance(new TextureIdentification(data.TextureRelativePath, ImageDataType.RGBA, TextureType.Texture2D, true));
             var charWidth = data.CharWidth;

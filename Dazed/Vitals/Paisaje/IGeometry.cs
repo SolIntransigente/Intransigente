@@ -5,7 +5,7 @@ public interface IGeometry
     public GemetRenderer Renderer {get;}
     public ushort SectionID { get; }
 
-    public void AssignData(string pathToMaterialData, Half[] verts, Half[] texCoords, ushort[] indices, ushort sectionID);
+    public void AssignData(string pathToMaterialData, float[] verts, float[] texCoords, ushort[] indices, ushort sectionID);
     public static void Draw(GemetRenderer renderer, ushort sectionID, in RenderingData data, in CullingData cullingData)
     {
         if (!cullingData.Validate(sectionID))

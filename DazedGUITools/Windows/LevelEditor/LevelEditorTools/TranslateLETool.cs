@@ -16,14 +16,14 @@ namespace DazedGUITools.Windows.LevelEditor.LevelEditorTools
         {
             bool shiftDown = Input.IsKeyDown(Keys.LeftShift);
             if (Input.KeyJustPressed(Keys.U))
-                AddPos(shiftDown, -Vector3.UnitX);
-            if (Input.KeyJustPressed(Keys.J))
                 AddPos(shiftDown, Vector3.UnitX);
+            if (Input.KeyJustPressed(Keys.J))
+                AddPos(shiftDown, -Vector3.UnitX);
 
             if (Input.KeyJustPressed(Keys.I))
-                AddPos(shiftDown, -Vector3.UnitY);
-            if (Input.KeyJustPressed(Keys.K))
                 AddPos(shiftDown, Vector3.UnitY);
+            if (Input.KeyJustPressed(Keys.K))
+                AddPos(shiftDown, -Vector3.UnitY);
 
             if (Input.KeyJustPressed(Keys.O))
                 AddPos(shiftDown, Vector3.UnitZ);

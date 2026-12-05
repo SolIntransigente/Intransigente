@@ -1,7 +1,4 @@
-﻿using System;
-using System.Numerics;
-using System.Collections.Generic;
-using System.Text;
+﻿using System.Numerics;
 
 namespace Dazed.Vitals
 {
@@ -109,15 +106,17 @@ namespace Dazed.Vitals
         /// Moves on the local axis
         /// </summary>
         /// <param name="movement"></param>
-        public void MoveLocal(Vector3 movement, bool normalized = true)
+        public void MoveLocal(Vector3 movement, float factor = 1, bool normalize = true)
         {
             Vector3 transformedMovement =
-                movement.X * Right +
+                -movement.X * Right +
                 movement.Y * Up +
                 movement.Z * Forward;
-            if (normalized)
+            if (transformedMovement == Vector3.Zero)
+                return;
+            if (normalize)
                 transformedMovement = Vector3.Normalize(transformedMovement);
-            MoveInternal(transformedMovement);
+            MoveInternal(transformedMovement * factor);
         }
 
         private void MoveInternal(Vector3 move)
@@ -170,12 +169,12 @@ namespace Dazed.Vitals
             Rotation *= rotation;
         }
 
-        public void Rotate(Vector3 rotation)
+        public void Rotate(Vector3 rotation, float factor = 1)
         {
             rotation *= MathTeacher.DegreesToRadians;
-            var rt = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, rotation.Z) *
-                     Quaternion.CreateFromAxisAngle(Vector3.UnitY, rotation.Y) *
-                     Quaternion.CreateFromAxisAngle(Vector3.UnitX, rotation.X);
+            var rt = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, rotation.Z * factor) *
+                     Quaternion.CreateFromAxisAngle(Vector3.UnitY, rotation.Y * factor) *
+                     Quaternion.CreateFromAxisAngle(Vector3.UnitX, rotation.X * factor);
             Rotation *= rt;
         }
 
@@ -194,6 +193,7 @@ namespace Dazed.Vitals
             _localRotation = Quaternion.Identity;
             _rotationM = Matrix4x4.CreateFromQuaternion(_localRotation);
             _scaleM = Matrix4x4.CreateScale(_scale);
+            _localPosition = Vector3.Zero;
             ReloadWorldMatrix();
         }
     }

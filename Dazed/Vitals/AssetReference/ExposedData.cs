@@ -22,10 +22,10 @@ namespace Dazed.Vitals.AssetReference
                 else
                     Secretary.CreateNewFile(path, true);
             var cast = Cereal.LoadDataOrSetDefault<ExposedDataArrays>(path);
-            if (cast.ClassAndField == null)
+            if (cast.Value.ClassAndField == null)
                 return;
-            for (int i = 0; i < cast.ClassAndField.Length; i++)
-                _data.Add(cast.ClassAndField[i], cast.FieldData[i]);
+            for (int i = 0; i < cast.Value.ClassAndField.Length; i++)
+                _data.Add(cast.Value.ClassAndField[i], cast.Value.FieldData[i]);
         }
 
         public static bool TryRetrieve(string formalFieldName, out object obj, bool forceFindData = false)

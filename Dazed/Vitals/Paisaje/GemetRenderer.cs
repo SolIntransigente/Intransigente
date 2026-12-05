@@ -1,4 +1,3 @@
-using System.Numerics;
 using Dazed.Vitals.Rendering;
 using OpenTK.Graphics.OpenGL;
 
@@ -6,7 +5,7 @@ namespace Dazed.Vitals.Paisaje;
 
 public class GemetRenderer : IDisposable
 {
-    private const byte ByteSizeOfHalf = 2;
+    private const byte ByteSizeOfShort = 2;
     private readonly ushort m_indicesCount;
 
     public Material GemetMaterial => m_mat;
@@ -14,7 +13,7 @@ public class GemetRenderer : IDisposable
 
     private readonly int m_vao;
 
-    public GemetRenderer(string pathToMaterialData, Half[] verts, Half[] texCoords, ushort[] indices)
+    public GemetRenderer(string pathToMaterialData, float[] verts, float[] texCoords, ushort[] indices)
     {
         if(verts == null || verts.Length == 0 || texCoords == null || texCoords.Length == 0 || indices == null || indices.Length == 0)
         {
@@ -22,43 +21,55 @@ public class GemetRenderer : IDisposable
             Scriptorium.Error($"verts array is <{(verts == null ? "null" : "empty")}>", DazedInstance.LoggingDomain);
             Scriptorium.Error($"Texture coordinates array is <{(texCoords == null ? "null" : "empty")}>", DazedInstance.LoggingDomain);
             Scriptorium.Error($"Indices array is <{(indices == null ? "null" : "empty")}>", DazedInstance.LoggingDomain);
-            throw new NullReferenceException();
+            throw new ArgumentException();
         }
+        m_mat = Material.GetMaterialInstance(pathToMaterialData);
         
         var arrayBufferData = ArrangeData(verts, texCoords);
 
         var vertexBufferObject = GL.GenBuffer();
         GL.BindBuffer(BufferTarget.ArrayBuffer, vertexBufferObject);
-        GL.BufferStorage(BufferTarget.ArrayBuffer, arrayBufferData.Length * ByteSizeOfHalf, arrayBufferData, BufferStorageFlags.None);
+        GL.BufferData(BufferTarget.ArrayBuffer, arrayBufferData.Length * sizeof(float), arrayBufferData, BufferUsageHint.StaticDraw);
+        // GL.BufferStorage(BufferTarget.ArrayBuffer, arrayBufferData.Length * sizeof(int), arrayBufferData, BufferStorageFlags.None);
 
         var elementBufferObject = GL.GenBuffer();
         m_vao = GL.GenVertexArray();
         GL.BindVertexArray(m_vao);
+        SetAttributePointer();
         
-        var data = Cereal.SafeLoadData<SerializedMaterialData>(pathToMaterialData, out bool successful); 
-
-        m_mat = successful ? Material.GetMaterialInstance(data) : Material.MissingMaterial;
         m_indicesCount = (ushort) indices.Length;
         GL.BindBuffer(BufferTarget.ElementArrayBuffer, elementBufferObject);
-        GL.BufferStorage(BufferTarget.ElementArrayBuffer, indices.Length * sizeof(ushort), indices, BufferStorageFlags.None);
+        GL.BufferData(BufferTarget.ElementArrayBuffer, indices.Length * sizeof(ushort), indices, BufferUsageHint.StaticDraw);
+        // GL.BufferStorage(BufferTarget.ElementArrayBuffer, indices.Length * sizeof(ushort), indices, BufferStorageFlags.None);
 
         GL.BindVertexArray(0);
     }
 
-    private static Half[] ArrangeData(Half[] verts, Half[] texCoords)
+    private void SetAttributePointer()
     {
-        Half[] vertData = new Half[verts.Length + texCoords.Length];
+        int positionLocation = m_mat.GetAttribLocation("aPos");
+        GL.EnableVertexAttribArray(positionLocation);
+        GL.VertexAttribPointer(positionLocation, 3, VertexAttribPointerType.Float, false, 5 * sizeof(float), 0);
+
+        int textCoord = m_mat.GetAttribLocation("aTexCoords");
+        GL.EnableVertexAttribArray(textCoord);
+        GL.VertexAttribPointer(textCoord, 2, VertexAttribPointerType.Float, false, 5 * sizeof(float), 3 * sizeof(float));
+    }
+
+    private static float[] ArrangeData(float[] verts, float[] texCoords)
+    {
+        float[] vertData = new float[verts.Length + texCoords.Length];
         short positionOffset = 0, texCoordOffset = 0;
         for(short i = 0; i < vertData.Length;)
         {
             short offset = 0;
             //Position
-            vertData[i + offset++] = verts[i + positionOffset++];
-            vertData[i + offset++] = verts[i + positionOffset++];
-            vertData[i + offset++] = verts[i + positionOffset++];
+            vertData[i + offset++] = verts[positionOffset++];
+            vertData[i + offset++] = verts[positionOffset++];
+            vertData[i + offset++] = verts[positionOffset++];
             //Texture coordinates
-            vertData[i + offset++] = texCoords[i + texCoordOffset++];
-            vertData[i + offset++] = texCoords[i + texCoordOffset++];
+            vertData[i + offset++] = texCoords[texCoordOffset++];
+            vertData[i + offset++] = texCoords[texCoordOffset++];
             i += offset;
         }
         return vertData;
@@ -72,10 +83,10 @@ public class GemetRenderer : IDisposable
                 Scriptorium.Warn("A mesh can not be drawn because it has no shader", DazedInstance.LoggingDomain);
             return;
         }
-        Artist.SetCommonValues(m_mat, in data);
         GL.BindVertexArray(m_vao);
+        Artist.SetCommonValues(m_mat, in data);
         m_mat.UseMaterial();
-        GL.DrawElements(PrimitiveType.Triangles, m_indicesCount, DrawElementsType.UnsignedInt, 0);
+        GL.DrawElements(PrimitiveType.Triangles, m_indicesCount, DrawElementsType.UnsignedShort, 0);
         GL.BindVertexArray(0);
     }
 

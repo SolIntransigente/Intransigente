@@ -97,7 +97,9 @@ public class MaterialInfoDrawing : FileInfoDrawingGeneric<SerializedMaterialData
         m_typeToDrawMethod.Add(typeof(bool), DrawBool);
 
         FilePath = filePath;
-        FileData = Cereal.LoadData<SerializedMaterialData>(filePath);
+        var operation = Cereal.LoadData<SerializedMaterialData>(filePath);
+        operation.ThrowIfUnsuccessful();
+        FileData = operation.Value;
         m_uniforms = new string[FileData.Properties.Length];
         m_values = new object[FileData.Properties.Length];
         m_types = new Type[FileData.Properties.Length];

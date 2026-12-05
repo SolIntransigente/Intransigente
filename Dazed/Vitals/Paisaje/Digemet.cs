@@ -20,34 +20,40 @@ public abstract class Digemet : PaisajeObject, IDynamic, IGeometry
     public ushort SectionID => CullingData.EntitySectionID;
 
     //SectionID is ignored, as it has no effect on dynamic level geometry
-    public void AssignData(string pathToMaterialData, Half[] verts, Half[] texCoords, ushort[] indices, ushort sectionID)
+    public void AssignData(string pathToMaterialData, float[] verts, float[] texCoords, ushort[] indices, ushort sectionID)
     {
-        Vector3 center = Vector3.Zero;
+        // Vector3 center = Vector3.Zero;
+        float centerX = 0;
+        float centerY = 0;
+        float centerZ = 0;
         for(short i = 0; i < verts.Length;)
         {
             short offset = 0;
-            center += new Vector3((float)verts[i + offset++], (float)verts[i + offset++], (float)verts[i + offset++]);
+            centerX += verts[i + offset++];
+            centerY += verts[i + offset++];
+            centerZ += verts[i + offset++];
             i += offset;
         }
-        center /= verts.Length / 3f;
-        Half[] newVerts = new Half[verts.Length];
+        float factor = (1f / verts.Length / 3f);
+        // center /= verts.Length / 3f;
+        centerX = centerX * factor;
+        centerY = centerY * factor;
+        centerZ = centerZ * factor;
+        float[] newVerts = new float[verts.Length];
         //Offsets vertex positions to then assign the position of the Gemet at the center of all its vertex
         for(int v = 0; v < verts.Length;)
         {
             short offset = 0;
-            newVerts[v + offset] = (verts[v + offset++] - (Half)center.X);
-            newVerts[v + offset] = (verts[v + offset++] - (Half)center.Y);
-            newVerts[v + offset] = (verts[v + offset++] - (Half)center.Z);
+            newVerts[v + offset] = (verts[v + offset++] - centerX);
+            newVerts[v + offset] = (verts[v + offset++] - centerY);
+            newVerts[v + offset] = (verts[v + offset++] - centerZ);
             v += offset;
         }
 
         m_renderer = new(pathToMaterialData, newVerts, texCoords, indices);
-        m_transform = new () {Position = center};
+        m_transform = new () {Position = new(centerX, centerY, centerZ)};
         m_exists = true;
-        AfterCreation();
     }
-
-    protected virtual void AfterCreation(){}
 
     public override void DrawUpdate(in RenderingData data, in CullingData cullingData)
     {
